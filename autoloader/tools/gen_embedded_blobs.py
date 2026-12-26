@@ -203,10 +203,10 @@ def main():
             f.write(f"extern const unsigned char blob_{i}_start[];\n")
             f.write(f"extern const unsigned char blob_{i}_end[];\n")
         f.write("\nconst EmbeddedBlob embedded_blobs[] = {\n")
-        for dest, orig, _stored, compressed, i in entries:
+        for dest, orig, stored, compressed, i in entries:
             f.write(
                 f'    {{ "{dest}", blob_{i}_start,\n'
-                f'      (unsigned int)(blob_{i}_end - blob_{i}_start), {orig}U, '
+                f'      {stored}U, {orig}U, '
                 f'{1 if compressed else 0} }},\n'
             )
         f.write("};\n\n")
