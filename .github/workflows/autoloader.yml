@@ -1,0 +1,63 @@
+name: Build PS5 HEN Autoloader Installer
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'autoloader/**'
+      - 'document/en/ps5/**'
+      - 'artifacts/**'
+      - '.github/workflows/autoloader.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build PS5 payload SDK image
+        run: |
+          set -euo pipefail
+          docker build -t ps5-hen-autoloader-sdk \
+            -f autoloader/remote_loader/Dockerfile.sdk \
+            autoloader/remote_loader
+
+      - name: Build installer ELF
+        run: |
+          set -euo pipefail
+          docker run --rm -u "$(id -u):$(id -g)" \
+            -e BUILD_TYPE=stable \
+            -v "$PWD":/src -w /src/autoloader \
+            ps5-hen-autoloader-sdk make clean all
+          ls -lh autoloader/installer.elf
+          file autoloader/installer.elf || true
+          sha256sum autoloader/installer.elf
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ps5-hen-autoloader-installer
+          path: autoloader/installer.elf
+          retention-days: 30
+
+      - name: Publish release asset
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="hen-autoloader-v1.0.0"
+          cp autoloader/installer.elf ps5-hen-autoloader.elf
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --title "PS5 HEN Autoloader v1.0.0" \
+              --notes "Offline homescreen autoloader for PS5 14.00/14.10 using the PS5-HEN-Launcher exploit chain. Chain: kstuff-ng-fastrace -> 20 s -> nexHEN v1.50 or AniketosHEN -> 5 s -> ShadowMountPlus 1.17beta13b."
+          fi
+          gh release upload "$TAG" ps5-hen-autoloader.elf --clobber

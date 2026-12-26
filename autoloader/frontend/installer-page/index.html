@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="en" manifest="/cache.appcache">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PS5 HEN Autoloader - Installer v[[VERSION_PLACEHOLDER]] (built [[BUILD_TIME_PLACEHOLDER]])</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #000000;
+      --panel: #000000;
+      --line: #444444;
+      --text: #ffffff;
+      --muted: #b0b0b0;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    /* Same compact scale as the autoloader page: ~1rem = 9-10px at 1080p,
+       capped on 4K displays so the installer matches the app's smaller look. */
+    html {
+      height: 100%;
+      overflow: hidden;
+      background: #000000;
+      font-size: clamp(8px, 0.92vmin, 10px);
+    }
+
+    body {
+      min-width: 320px;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0;
+      overflow: hidden;
+      background: #000000;
+      color: var(--text);
+      font-family: var(--mono);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0 0 auto;
+      height: 0.2rem;
+      background: #ffffff;
+    }
+
+    .page {
+      width: min(100% - 5.6rem, 132rem);
+      height: 100vh;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: 0.8rem 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.8rem;
+    }
+
+    .intro {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.8rem;
+      width: 100%;
+      flex: none;
+      text-align: left;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex: none;
+    }
+
+    .project-logo {
+      width: 4.2rem;
+      height: 4.2rem;
+      flex: none;
+      object-fit: contain;
+      filter: grayscale(1) brightness(1.35) contrast(1.1);
+    }
+
+    .brand-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+
+    h1 {
+      margin: 0;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: clamp(2.2rem, 3.4vmin, 3.4rem);
+      line-height: 1.1;
+      font-weight: 800;
+      letter-spacing: -0.05em;
+      white-space: normal;
+    }
+
+    .fork-title { font-size: inherit; font-weight: inherit; }
+    .installer-tag { color: var(--muted); font-size: inherit; font-weight: 650; }
+
+    .creators { margin: 0; color: var(--muted); font-size: 1.1rem; white-space: nowrap; }
+    .creators strong { color: #ffffff; font-weight: 650; }
+
+    .installer-meta {
+      margin: 0.2rem 0 0;
+      font-size: 1rem;
+      font-weight: 650;
+      letter-spacing: 0.2px;
+      color: var(--muted);
+    }
+
+    .credits-area {
+      display: flex;
+      align-items: center;
+      gap: 1.8rem;
+      margin-left: auto;
+      flex: none;
+    }
+
+    .credits {
+      display: grid;
+      grid-template-columns: max-content;
+      gap: 0.1rem;
+      color: var(--muted);
+      font-size: 0.98rem;
+      font-weight: 500;
+      line-height: 1.35;
+    }
+
+    .credits p { margin: 0; }
+    .credits strong { color: #ffffff; font-weight: 650; }
+
+    .community-thanks {
+      display: flex;
+      flex-direction: column;
+      max-width: 21rem;
+      padding-left: 1.4rem;
+      border-left: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.98rem;
+      line-height: 1.35;
+      text-align: left;
+    }
+
+    .community-thanks strong { color: #ffffff; font-weight: 650; }
+
+    .console {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 0;
+      overflow: hidden;
+      background: #000000;
+      border: 1px solid #666666;
+      border-radius: 0;
+    }
+
+    .console-header, .console-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex: none;
+    }
+
+    .console-header {
+      height: 3.2rem;
+      padding: 0 1.2rem;
+      border-bottom: 1px solid #555555;
+      background: #000000;
+    }
+
+    .console-heading { display: flex; align-items: center; gap: 0.6rem; }
+
+    .console-icon {
+      display: grid;
+      place-items: center;
+      width: 1.8rem;
+      height: 1.8rem;
+      background: #ffffff;
+      color: #000000;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.85rem;
+      line-height: 1;
+    }
+
+    h2 {
+      margin: 0;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 1.15rem;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+    }
+
+    .console-status {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--muted);
+      font-size: 1rem;
+      font-weight: 650;
+      text-align: right;
+    }
+
+    .status-dot { width: 0.6rem; height: 0.6rem; flex: none; background: #ffffff; }
+
+    #status.success { color: #ffffff; }
+    #status.error { color: #ff6b6b; }
+
+    .installer-panel {
+      flex: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.9rem;
+      padding: 1rem 1.2rem 1.2rem;
+      border-bottom: 1px solid #333333;
+    }
+
+    #detail {
+      margin: 0;
+      max-width: 110rem;
+      color: #ffffff;
+      font-size: 1.45rem;
+      font-weight: 600;
+      line-height: 1.45;
+      text-align: center;
+      white-space: pre-line;
+    }
+
+    #detail.success {
+      max-width: none;
+      padding: 0.7rem 1.4rem;
+      border: 1px solid #ffffff;
+      font-size: 1.6rem;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    #progress {
+      position: relative;
+      width: min(100%, 72rem);
+      height: 2rem;
+      margin: 0 auto;
+      background: #000000;
+      border: 1px solid #666666;
+      border-radius: 0;
+      overflow: hidden;
+    }
+
+    #progressBar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 100%;
+      background: #ffffff;
+      -webkit-transform: scaleX(0);
+      transform: scaleX(0);
+      -webkit-transform-origin: left center;
+      transform-origin: left center;
+      -webkit-transition: -webkit-transform 0.3s ease-out;
+      transition: transform 0.3s ease-out;
+    }
+
+    #percent {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      -webkit-transform: translate(-50%, -50%);
+      transform: translate(-50%, -50%);
+      padding: 0.1rem 0.6rem;
+      background: #000000;
+      border: 1px solid #666666;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    #progress.success { border-color: #ffffff; }
+    #progress.success #progressBar { background: #ffffff; }
+    #progress.error { border-color: #ff6b6b; }
+    #progress.error #progressBar { background: #ff6b6b; }
+    #progress.indeterminate #progressBar {
+      -webkit-animation: cachePulse 1.2s ease-in-out infinite alternate;
+      animation: cachePulse 1.2s ease-in-out infinite alternate;
+    }
+
+    @-webkit-keyframes cachePulse {
+      from { opacity: 0.35; }
+      to { opacity: 1; }
+    }
+    @keyframes cachePulse {
+      from { opacity: 0.35; }
+      to { opacity: 1; }
+    }
+
+    #logContainer {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      overflow-y: auto;
+      padding: 0.6rem 1.2rem 0.15rem;
+      background: #000000;
+      color: #ffffff;
+      font-family: var(--mono);
+      font-size: 1.2rem;
+      line-height: 1.45;
+      text-align: left;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      scrollbar-color: #b0b0b0 #000000;
+    }
+
+    #logContainer::-webkit-scrollbar { width: 0.6rem; }
+    #logContainer::-webkit-scrollbar-track { background: #000000; border-left: 1px solid #333333; }
+    #logContainer::-webkit-scrollbar-thumb { background: #b0b0b0; }
+    #logContainer.error { color: #ff6b6b; }
+
+    .console-footer {
+      height: 2.2rem;
+      padding: 0 1.2rem;
+      border-top: 1px solid #555555;
+      background: #000000;
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    #cacheCorruptOverlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.88);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    #cacheCorruptOverlay .card {
+      background: #000000;
+      border: 1px solid #ffffff;
+      border-radius: 0;
+      max-width: 56rem;
+      margin: 1.6rem;
+      padding: 2rem;
+      text-align: center;
+    }
+
+    #cacheCorruptOverlay h2 {
+      font-size: 1.9rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+      margin-bottom: 1rem;
+    }
+
+    #cacheCorruptOverlay p {
+      font-size: 1.15rem;
+      line-height: 1.5;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+    }
+
+    #cacheCorruptOverlay .actions {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+    }
+
+    #cacheCorruptOverlay .actions[hidden] { display: none !important; }
+
+    #cacheCorruptOverlay .btn {
+      font-family: inherit;
+      font-size: 1.1rem;
+      font-weight: 700;
+      padding: 0.7rem 1.4rem;
+      border-radius: 0;
+      border: 1px solid #ffffff;
+      cursor: pointer;
+    }
+
+    #cacheCorruptOverlay .btn.primary {
+      background: #ffffff;
+      color: #000000;
+    }
+
+    #cacheCorruptOverlay .btn.secondary {
+      background: #000000;
+      color: #ffffff;
+    }
+
+    [hidden] { display: none !important; }
+
+    @media (max-width: 980px) {
+      .intro { flex-direction: column; gap: 1.2rem; }
+      .credits-area { margin-left: 0; }
+    }
+
+    @media (max-width: 940px) {
+      .credits-area { flex-direction: column; gap: 0.8rem; }
+      .community-thanks {
+        max-width: none;
+        padding: 0.7rem 0 0;
+        border-left: 0;
+        border-top: 1px solid var(--line);
+        text-align: center;
+      }
+    }
+
+    @media (max-width: 700px) {
+      .credits { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
+    }
+
+    @media (max-width: 520px) {
+      .page { width: min(100% - 2.8rem, 68rem); padding-top: 5.4rem; padding-bottom: 1.2rem; }
+      .brand-row { gap: 0.7rem; }
+      .project-logo { width: 4.4rem; height: 4.4rem; }
+      .creators { font-size: 1.1rem; }
+      .credits { font-size: 1.1rem; }
+      .community-thanks { font-size: 1.1rem; }
+      .console-header { padding: 0 1.6rem; }
+      #logContainer { padding: 1.7rem 1.6rem; }
+      .console-footer { padding: 0 1.6rem; }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="page">
+    <header class="intro">
+      <div class="brand-row">
+        <img class="project-logo" src="/logo.png" alt="PS5 HEN Autoloader" />
+        <div class="brand-copy">
+          <h1>PS5 HEN <span class="fork-title">Autoloader</span> <span class="installer-tag">Installer</span></h1>
+          <p class="creators">14.10 chain by <strong>PS5-HEN-Launcher</strong> &middot; autoloader base by <strong>itsPLK</strong> / <strong>eymenhuda</strong></p>
+          <p class="installer-meta">v[[VERSION_PLACEHOLDER]] &mdash; built [[BUILD_TIME_PLACEHOLDER]]</p>
+        </div>
+      </div>
+      <div class="credits-area">
+        <div class="credits" aria-label="Credits">
+          <p><strong>PS5 HEN Autoloader</strong> &mdash; offline chain: kstuff &rarr; 20 s &rarr; nexHEN/AniketosHEN &rarr; 5 s &rarr; ShadowMountPlus</p>
+          <p><strong>itsPLK</strong> &mdash; ps5-webkit-autoloader &amp; ps5-unified-autoloader</p>
+          <p><strong>eymenhuda</strong> &mdash; offline autoloader packaging reference</p>
+          <p><strong>Andrew-dll / MotoSquid</strong> &mdash; Galberik base chain &amp; PS5 14.x work</p>
+        </div>
+        <aside class="community-thanks" aria-label="Community thanks">
+          <strong>UnknownLabs community</strong>
+          <span>Thanks for the ride and the fun calls.</span>
+        </aside>
+      </div>
+    </header>
+
+    <section class="console" aria-label="Installer output">
+      <div class="console-header">
+        <div class="console-heading">
+          <span class="console-icon" aria-hidden="true">&gt;_</span>
+          <h2>Installer</h2>
+        </div>
+        <span class="console-status"><span class="status-dot" aria-hidden="true"></span><span id="status">Caching content...</span></span>
+      </div>
+
+      <div class="installer-panel">
+        <p id="detail">Please wait a moment. Do not close this page yet!</p>
+        <div id="progress" role="progressbar" aria-label="Cache download" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="progressBar"></div>
+          <div id="percent">0%</div>
+        </div>
+      </div>
+
+      <div id="logContainer" role="log" aria-live="polite" hidden></div>
+
+      <div class="console-footer"><span>CONSOLE OUTPUT</span><span id="footer">WebKit AppCache</span></div>
+    </section>
+  </main>
+
+  <div id="cacheCorruptOverlay" role="dialog" aria-modal="true" aria-labelledby="repairTitle" aria-describedby="repairMessage" hidden>
+    <div class="card">
+      <h2 id="repairTitle">WebKit cache appears corrupted</h2>
+      <p id="repairMessage">Clearing WebKit browser data may fix the issue. This removes AppCache, cookies, and local storage for the current user.</p>
+      <div class="actions">
+        <button type="button" id="repair" class="btn primary" hidden>Clear WebKit Data &amp; Retry</button>
+        <button type="button" id="cancelRepair" class="btn secondary">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+  var status = document.getElementById('status');
+  var repair = document.getElementById('repair');
+  var cache = window.applicationCache;
+  var installing = false;
+  var failed = false;
+  var downloading = false;
+  var version = '[[VERSION_PLACEHOLDER]]';
+  var progress = document.getElementById('progress');
+  var percent = document.getElementById('percent');
+  var cacheReady = false;
+  var detail = document.getElementById('detail');
+  var progressBar = document.getElementById('progressBar');
+  var logContainer = document.getElementById('logContainer');
+  var repairOverlay = document.getElementById('cacheCorruptOverlay');
+  var logPos = 0;
+  var logXhr = null;
+  var logsStopped = false;
+
+  function setProgress(value) {
+    progress.className = '';
+    progress.setAttribute('aria-valuenow', value);
+    progressBar.style.webkitTransform = 'scaleX(' + value / 100 + ')';
+    progressBar.style.transform = 'scaleX(' + value / 100 + ')';
+    percent.textContent = value + '%';
+  }
+
+  function appendLog(message) {
+    logContainer.hidden = false;
+    logContainer.textContent += message;
+    logContainer.scrollTop = logContainer.scrollHeight;
+  }
+
+  function stopLogs() {
+    logsStopped = true;
+    if (logXhr) logXhr.abort();
+  }
+
+  function pollLogs() {
+    if (logsStopped) return;
+    logXhr = new XMLHttpRequest();
+    logXhr.open('GET', '/logs?pos=' + logPos, true);
+    logXhr.timeout = 5000;
+    logXhr.onload = function () {
+      if (logsStopped) return;
+      if (logXhr.status === 200) {
+        if (logXhr.responseText) appendLog(logXhr.responseText);
+        var nextPos = parseInt(logXhr.getResponseHeader('X-Log-Pos'), 10);
+        if (!isNaN(nextPos)) logPos = nextPos;
+      }
+      setTimeout(pollLogs, logXhr.status === 200 ? 100 : 1000);
+    };
+    logXhr.onerror = logXhr.ontimeout = function () {
+      if (!logsStopped) setTimeout(pollLogs, 1000);
+    };
+    logXhr.send();
+  }
+
+  document.getElementById('cancelRepair').onclick = function () {
+    repairOverlay.hidden = true;
+  };
+
+  var match = /PlayStation 5\/(\d+\.\d+)/.exec(navigator.userAgent);
+  var params = typeof location !== 'undefined' && location.search ? new URLSearchParams(location.search) : null;
+  var fwArg = params ? params.get('fw') : null;
+  if (!match && fwArg) {
+    match = ['PlayStation 5/' + fwArg, fwArg];
+  }
+  var fw = match ? parseFloat(match[1]) : 0;
+  var hasHenChain = fw >= 14.00 && fw <= 14.10;
+  var unsupported = !!match && !hasHenChain;
+
+  // offerRepair defaults to true; pass false to report a failure without
+  // pointing at clearing WebKit data, which is the wrong remedy for anything
+  // that is not a genuine half-downloaded cache.
+  function fail(message, offerRepair) {
+    failed = true;
+    stopLogs();
+    status.textContent = message;
+    status.className = 'error';
+    detail.className = '';
+    detail.textContent = '';
+    progress.className = 'error';
+    logContainer.className = 'error';
+    repair.hidden = offerRepair === false;
+    repairOverlay.hidden = repair.hidden;
+    if (!repair.hidden) repair.focus();
+  }
+
+  function install() {
+    if (failed || cacheReady || installing) return;
+    cacheReady = true;
+    installing = true;
+    setProgress(100);
+    status.textContent = 'Installing homescreen shortcut...';
+    detail.textContent = 'The offline cache is ready. Keep this page open.';
+    // Check the active cache before creating its homescreen shortcut.
+    fetch('/app/' + version + '/__complete__')
+      .then(function (response) { return response.text(); })
+      .then(function (marker) {
+        if (marker.trim() !== version) throw new Error('Cache incomplete. Run the installer again.');
+        return fetch('/install');
+      })
+      .then(function (response) {
+        if (!response.ok) throw new Error('Install failed. Run the installer again.');
+        try {
+          window.localStorage.removeItem('wkal_pending');
+          window.localStorage.removeItem('wkal_exploit');
+        } catch (error) { }
+        stopLogs();
+        status.textContent = 'Installed successfully';
+        status.className = 'success';
+        progress.className = 'success';
+        detail.className = 'success';
+        detail.textContent = 'Reboot, then open PS5 HEN Autoloader from the homescreen and pick nexHEN or AniketosHEN. You can close this page.';
+      })
+      .catch(function (error) { fail(error.message); });
+  }
+
+  repair.onclick = function () {
+    if (!confirm('Clear WebKit browser data and retry the installation?')) return;
+    stopLogs();
+    repair.disabled = true;
+    status.textContent = 'Clearing WebKit data...';
+    document.getElementById('repairMessage').textContent = status.textContent;
+    fetch('/clear-webkit-data').then(function (response) {
+      if (!response.ok) throw new Error('Could not clear WebKit data. Run the installer again.');
+      status.textContent = 'WebKit data cleared. The installer will reopen this page.';
+      document.getElementById('repairMessage').textContent = status.textContent;
+    }).catch(function (error) {
+      status.textContent = error.message;
+      document.getElementById('repairMessage').textContent = error.message;
+      repair.disabled = false;
+    });
+  };
+
+  if (unsupported) {
+    status.textContent = 'Unsupported firmware ' + match[1];
+    status.className = 'error';
+    detail.textContent = 'Supported: 14.00-14.10 via the PS5-HEN-Launcher chain.';
+    progress.hidden = true;
+    percent.hidden = true;
+    fetch('/exit').catch(function () { });
+    return;
+  }
+
+  if (!cache) {
+    status.textContent = 'This browser does not support offline AppCache.';
+    detail.textContent = '';
+    progress.hidden = true;
+    return;
+  }
+
+  pollLogs();
+  cache.addEventListener('downloading', function () {
+    downloading = true;
+    appendLog('[AppCache] Downloading offline content...\n');
+  });
+  cache.addEventListener('progress', function (event) {
+    if (failed || cacheReady) return;
+    if (event.total > 0) {
+      var value = Math.min(99, Math.round(event.loaded * 100 / event.total));
+      setProgress(value);
+    } else {
+      progress.removeAttribute('aria-valuenow');
+      progress.className = 'indeterminate';
+      progressBar.style.webkitTransform = 'scaleX(1)';
+      progressBar.style.transform = 'scaleX(1)';
+      percent.textContent = 'Downloading...';
+    }
+  });
+  cache.addEventListener('cached', function () { downloading = false; install(); });
+  cache.addEventListener('noupdate', function () { downloading = false; install(); });
+  cache.addEventListener('updateready', function () {
+    // Once the cache is ready or the install has started, a late event is just
+    // in-flight noise and must not overwrite the success message.
+    if (installing || failed || cacheReady) return;
+    downloading = false;
+    // swapCache() throws InvalidStateError unless the cache is genuinely
+    // UPDATEREADY, which is not the case when an update finished having replaced
+    // nothing. Never fatal: install() re-reads the __complete__ marker, so an
+    // unswapped cache is still validated before the shortcut is created.
+    if (cache.status === cache.UPDATEREADY) {
+      try { cache.swapCache(); } catch (error) { /* already the active cache */ }
+    }
+    install();
+  });
+  cache.addEventListener('error', function () {
+    if (failed || cacheReady || installing) return;
+    // An error mid-download means a half-written cache, which clearing WebKit
+    // data can fix. An error during the manifest check does not.
+    if (downloading) fail('Cache download failed. Run the installer again or clear WebKit data.');
+    else fail('The offline cache could not be checked. Run the installer again.', false);
+  });
+  cache.addEventListener('obsolete', function () {
+    if (failed || cacheReady || installing) return;
+    status.textContent = 'The cached manifest was superseded. Re-run the installer to finish.';
+  });
+  setTimeout(function () {
+    if (!cacheReady && !failed) {
+      status.textContent = 'Caching is taking unusually long';
+      detail.textContent = 'Keep this page open or run the installer again.';
+    }
+  }, 120000);
+})();
+</script>
+</body>
+</html>

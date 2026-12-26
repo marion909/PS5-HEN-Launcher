@@ -40,6 +40,17 @@ the User's Guide with a big **Jailbreak** button, a built-in HEN chooser
   tail fallbacks, fast tail-miss abort, cold-start heap marker rescue
   (`STAGE_HEAP`), HEN startup-race fix, and conflict guards between HENs.
 
+## Offline homescreen autoloader (`autoloader/`)
+
+The same 14.10 exploit chain and HEN payloads can be packaged as an offline
+homescreen app (**PS5 HEN Autoloader**, title ID `HENA00001`) that needs no PC,
+DNS or local host after installation. The exploit files are staged directly
+from `document/en/ps5/src` (unchanged apart from stripped `?v=`/`?t=` AppCache
+query strings); details, payload layout and install steps are in
+[autoloader/README.md](autoloader/README.md). GitHub Actions
+(`.github/workflows/autoloader.yml`) builds the installer ELF and publishes it
+as release asset `ps5-hen-autoloader.elf`.
+
 ## Requirements
 
 - PS5 on **14.00** or **14.10**.
@@ -218,6 +229,8 @@ Tester/server.py                 public DNS/HTTPS/HTTP tester server (browser pu
 scripts/fakedns.py               fake DNS responder
 scripts/auto_hen_1410.py         optional CLI watcher (not required with the launcher UI)
 certs/localhost.pem              self-signed certificate for manuals.playstation.net
+autoloader/                      offline homescreen autoloader (ElNino-free, uses this 14.10 chain)
+.github/workflows/autoloader.yml GitHub Actions build for autoloader/installer.elf
 ```
 
 Deep-dive documents: [14.10-DEBUG-MENU.md](14.10-DEBUG-MENU.md),

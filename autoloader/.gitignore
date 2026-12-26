@@ -1,0 +1,10 @@
+# generated during the installer build
+build/
+frontend/dist/
+installer.elf
+include/file_registry.h
+include/file_registry.c
+include/embedded_blobs.h
+include/embedded_blobs.c
+include/wkali_version.h
+assets/param.json
