@@ -1,4 +1,4 @@
-name: Build PS5 HEN Autoloader Installer
+name: Build PS5 HEN Loader Installer
 
 on:
   push:
@@ -43,7 +43,7 @@ jobs:
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ps5-hen-autoloader-installer
+          name: ps5-hen-loader-installer
           path: autoloader/installer.elf
           retention-days: 30
 
@@ -54,10 +54,10 @@ jobs:
         run: |
           set -euo pipefail
           TAG="hen-autoloader-v1.0.0"
-          cp autoloader/installer.elf ps5-hen-autoloader.elf
+          cp autoloader/installer.elf ps5-hen-loader.elf
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" \
-              --title "PS5 HEN Autoloader v1.0.0" \
+              --title "PS5 HEN Loader v1.0.0" \
               --notes "Offline homescreen autoloader for PS5 14.00/14.10 using the PS5-HEN-Launcher exploit chain. Chain: kstuff-ng-fastrace -> 20 s -> nexHEN v1.50 or AniketosHEN -> 5 s -> ShadowMountPlus 1.17beta13b."
           fi
-          gh release upload "$TAG" ps5-hen-autoloader.elf --clobber
+          gh release upload "$TAG" ps5-hen-loader.elf --clobber
