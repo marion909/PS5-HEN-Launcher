@@ -140,15 +140,7 @@ def main():
             data = f.read()
         print(f"  binary     {rel}  {sha256_bytes(data)}")
 
-    # 3) Stamp build info into the page title.
-    index_path = os.path.join(output_dir, "index.html")
-    with open(index_path, "r", encoding="utf-8") as f:
-        html = f.read()
-    if "</title>" not in html:
-        raise SystemExit("index.html has no </title>")
-    html = html.replace("</title>", f" (v{version}, built {build_time})</title>", 1)
-    with open(index_path, "w", encoding="utf-8") as f:
-        f.write(html)
+    # Page DOM/title is kept identical to the host page; no title stamping.
 
     count = 0
     total = 0

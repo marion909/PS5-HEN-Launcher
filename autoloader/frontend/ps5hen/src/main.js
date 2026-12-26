@@ -101,10 +101,6 @@ async function main() {
   }
   await load_script('src/firmware/impl.js');
   await load_script('src/webkit/arw.js');
-  // Offline autoloader: there is no host to receive /beacon/* telemetry.
-  // Keep the exploit math and ROP rounds untouched; only silence the transport.
-  try { globalThis.send_beacon_sync = function () {}; } catch (ignore_beacon_offline) {}
-  try { globalThis.flush_beacons = function () {}; } catch (ignore_flush_offline) {}
   await load_script('src/native/boot.js');
   await load_script('src/native/rop.js');
   await load_script('src/native/call.js');
@@ -112,13 +108,15 @@ async function main() {
   await load_script('src/userland.js');
 
   const result = await arw_main();
+  globalThis.PS5_LAST_RESULT = result;
+  globalThis.PS5_LAST_VERDICT = result && result.verdict !== undefined ? result.verdict : null;
 
   if (!result.ok) {
     logger.error(`verdict: ${result.verdict}`);
     try {
       const c = document.getElementById('console');
       if (c) {
-        c.append('\n================ RETRY ================\n*** Userland-Start fehlgeschlagen (' + String(result.verdict || 'unbekannt').slice(0, 80) + ') ***\n>>> PS5 komplett neu starten und die App neu oeffnen.\n=======================================\n');
+        c.append('\n================ RETRY ================\n*** Userland-Start fehlgeschlagen (' + String(result.verdict || 'unbekannt').slice(0, 80) + ') ***\n>>> User\'s Guide mit CIRCLE komplett schliessen, kurz warten, dann mit CROSS neu oeffnen.\n=======================================\n');
         c.scrollTop = c.scrollHeight;
         c.style.background = '#3b1118';
       }
@@ -294,7 +292,7 @@ function henUiInitStart() {
 
   const hint = document.createElement('div');
   hint.className = 'hen-hint';
-  hint.textContent = 'Bei einem Fehlversuch: PS5 komplett neu starten und die App erneut öffnen.';
+  hint.textContent = 'Bei einem Fehlversuch: User\'s Guide mit CIRCLE schließen und mit CROSS neu öffnen.';
   root.appendChild(hint);
 
   try { startBtn.focus(); } catch (ignore_focus) {}
@@ -307,7 +305,7 @@ function henStartJailbreak() {
     HEN_UI.startBtn.disabled = true;
     HEN_UI.startBtn.textContent = 'Jailbreak läuft ...';
   }
-  henUiStatus('Jailbreak läuft — Seite offen lassen, bitte warten ...', 'busy');
+  henUiStatus('Jailbreak läuft — User\'s Guide offen lassen, bitte warten ...', 'busy');
   if (HEN_UI.progress) HEN_UI.progress.className = 'on';
   Promise.resolve()
     .then(function () { return main(); })
@@ -324,8 +322,10 @@ function henStartJailbreak() {
         HEN_UI.startBtn.disabled = true;
         HEN_UI.startBtn.textContent = 'Jailbreak fehlgeschlagen';
       }
-      const verdict = result && result.verdict ? String(result.verdict) : 'unbekannt';
-      henUiStatus('Jailbreak fehlgeschlagen (' + verdict.slice(0, 80) + ') — PS5 komplett neu starten und die App erneut öffnen.', 'err');
+      const verdict = result && result.verdict !== undefined ? String(result.verdict)
+        : (globalThis.PS5_LAST_VERDICT !== null && globalThis.PS5_LAST_VERDICT !== undefined ? String(globalThis.PS5_LAST_VERDICT) : 'unbekannt');
+      henUiStatus('Jailbreak fehlgeschlagen (' + verdict.slice(0, 110) + ') — PS5 komplett neu starten und die App erneut öffnen.', 'err');
+      henUiDumpDiag(verdict);
     })
     .catch(function (error) {
       HEN_UI.running = false;
@@ -404,12 +404,12 @@ function henUiBuild(info) {
 
   const warn = document.createElement('div');
   warn.className = 'hen-warn';
-  warn.textContent = 'Klick auf deinen HEN startet die Kette automatisch: kstuff → 20 s → HEN → 5 s → ShadowMountPlus. Der Autoloader schickt die PS5 selbst auf den Home-Screen und lädt dann die Payloads — bitte bis zum Ende warten.';
+  warn.textContent = 'Nach dem Klick auf deinen HEN (AniketosHEN oder nexHEN) mit CIRCLE / PS → Home zur Home-Zentrale zurückgehen: Sobald du den Guide verlassen hast, startet die Payload-Kette automatisch (kstuff → 20 s → HEN → 5 s → ShadowMountPlus).';
   root.appendChild(warn);
 
   const hint = document.createElement('div');
   hint.className = 'hen-hint';
-  hint.textContent = 'Der Exploit läuft einmal pro App-Start; HEN kann danach beliebig oft neu geladen werden.';
+  hint.textContent = 'Der Exploit läuft nur einmal pro User\'s Guide-Sitzung; HEN kann danach beliebig oft neu geladen werden.';
   root.appendChild(hint);
 
   HEN_UI.info = info || {};
@@ -725,6 +725,7 @@ function henUiPullNexhen(prov) {
 }
 
 const HEN_OFFLINE_AUTOLOAD = true;
+
 function henUiOfflineLoad(provider) {
   const meta = HEN_META[provider] || { name: provider };
   const isAniketos = provider === 'aniketos';
@@ -763,6 +764,46 @@ function henUiLoad(provider) {
   } else {
     henUiHostPush(provider);
   }
+}
+
+// Post-failure diagnostics only (runs AFTER the exploit has ended, so it
+// cannot affect heap grooming). Appends the verdict and EARLY winner-scan
+// data to the console and reveals the console for reading.
+function henUiDumpDiag(verdict) {
+  try {
+    const lines = [];
+    lines.push('');
+    lines.push('================ EXPLOIT FEHLGESCHLAGEN ================');
+    lines.push('verdict: ' + String(verdict));
+    try {
+      if (typeof early_winner !== 'undefined') {
+        lines.push('early_winner=' + early_winner + ' early_real_table=0x' + Number(early_real_table).toString(16) +
+          ' early_wrapper=0x' + Number(early_wrapper).toString(16) + ' early_error=' + early_error);
+      }
+      if (typeof winner_scan_early !== 'undefined') {
+        const n = winner_scan_early[0];
+        lines.push('winner_scan_early n=' + n + ' fill=' + (typeof carrier_fill !== 'undefined' ? carrier_fill : '?'));
+        const shown = n > 0 ? Math.min(n, 6) : 0;
+        for (let k = 0; k < shown; k++) {
+          const o = 1 + k * 7;
+          lines.push('  #' + k + ' i=' + winner_scan_early[o] + ' id=0x' + (winner_scan_early[o + 1] >>> 0).toString(16) +
+            ' w=0x' + Number(winner_scan_early[o + 2]).toString(16) +
+            ' t=0x' + Number(winner_scan_early[o + 3]).toString(16) +
+            ' toff=0x' + Number(winner_scan_early[o + 4]).toString(16) +
+            ' max=' + winner_scan_early[o + 5] + ' st=' + winner_scan_early[o + 6]);
+        }
+      }
+    } catch (ignore_diag_err) {}
+    lines.push('=========================================================');
+    const c = document.getElementById('console');
+    if (c) {
+      c.append(lines.join('\n') + '\n');
+      c.scrollTop = c.scrollHeight;
+    }
+    if (typeof henUiToggleConsole === 'function' && HEN_UI.root && HEN_UI.root.style.display !== 'none') {
+      henUiToggleConsole();
+    }
+  } catch (ignore) {}
 }
 
 globalThis.henUiShow = henUiShow;
