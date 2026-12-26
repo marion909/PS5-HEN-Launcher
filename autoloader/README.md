@@ -151,7 +151,7 @@ Der Workflow [`.github/workflows/autoloader.yml`](../.github/workflows/autoloade
 baut bei jedem Push auf `autoloader/**` (oder manuell per *workflow_dispatch*):
 
 - Artifact **`ps5-hen-loader-installer`** → `installer.elf`
-- Release-Asset **`ps5-hen-loader.elf`** unter Tag `hen-autoloader-v1.0.0`
+- Release-Asset **`ps5-hen-loader.elf`** unter Tag `hen-autoloader-v1.0.1`
 
 ### Lokal mit Docker
 
