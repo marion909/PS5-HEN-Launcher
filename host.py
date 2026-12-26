@@ -28,6 +28,7 @@ KSTUFF_ELF = os.path.join(ROOT, "artifacts", "kstuff", "kstuff-ng-fastrace.elf")
 SHADOWMOUNT_ELF = os.path.join(ROOT, "artifacts", "shadowmountplus", "shadowmountplus.elf")
 KSTUFF_SETTLE_S = float(os.environ.get("PS5_KSTUFF_SETTLE", "20"))
 NEXHEN_GAP_S = float(os.environ.get("PS5_NEXHEN_GAP", "5"))
+SHADOWMOUNT_GAP_S = float(os.environ.get("PS5_SHADOWMOUNT_GAP", "5"))
 HEN_STREAMS = []
 HEN_PROVIDERS = {
     "aniketos": {
@@ -233,13 +234,33 @@ def hen_wait_event(ev, timeout, streamer):
     return False
 
 
+def hen_send_shadowmount(ip, provider):
+    shadow = SHADOWMOUNT_ELF
+    if not os.path.isfile(shadow):
+        hen_set("failed", "shadowmountplus.elf fehlt im artifacts-Ordner.", provider)
+        return False
+    hen_set("sending", "Sende ShadowMountPlus 1.17beta13b ...", provider)
+    mstream = HenStreamer(ip, shadow, "shadowmountplus", {})
+    try:
+        mstream.start()
+    except OSError as exc:
+        hen_set("failed", "ShadowMountPlus-Push fehlgeschlagen: %s" % exc, provider)
+        return False
+    HEN_STREAMS.append(mstream)
+    time.sleep(2.0)
+    if mstream.closed.is_set():
+        hen_set("stalled", "ShadowMountPlus wurde beendet/abgelehnt. Bitte PS5 prüfen und neu versuchen.", provider)
+        return False
+    return True
+
+
 def hen_push_aniketos(ip):
     daemon_path = HEN_PROVIDERS["aniketos"]["daemon"]
     util_path = HEN_PROVIDERS["aniketos"]["util"]
     if not os.path.isfile(daemon_path) or not os.path.isfile(util_path):
         hen_set("failed", "AniketosHEN-Dateien fehlen im artifacts-Ordner.", "aniketos")
         return
-    if any(port_open(ip, p, 0.25) for p in (2323, 8080, 2121, 3232)):
+    if any(port_open(ip, p, 0.25) for p in (3232, 8080, 2323)):
         hen_set("failed", "nexHEN läuft noch auf der PS5. Bitte PS5 neu starten und danach AniketosHEN laden (nicht über ein laufendes nexHEN laden).", "aniketos")
         return
     if port_open(ip, 9048, 0.4):
@@ -312,7 +333,10 @@ def hen_push_aniketos(ip):
         hen_wait_event(attached, 60, util)
         ok = port_open(ip, 9048, 1.0) or attached.is_set()
         if ok:
-            hen_set("live", "AniketosHEN ist bereit — Toolbox online, ShellUI attached. Viel Spaß!", "aniketos")
+            hen_set("booting", "AniketosHEN bereit — warte %.0fs, dann ShadowMountPlus ..." % SHADOWMOUNT_GAP_S, "aniketos")
+            time.sleep(SHADOWMOUNT_GAP_S)
+            if hen_send_shadowmount(ip, "aniketos"):
+                hen_set("live", "AniketosHEN + ShadowMountPlus sind geladen — viel Spaß!", "aniketos")
         else:
             hen_set("stalled", "util gesendet, aber ShellUI noch nicht attached. Erneut versuchen?", "aniketos")
     finally:
@@ -377,19 +401,8 @@ def hen_push_nexhen(ip):
     time.sleep(NEXHEN_GAP_S)
 
     # 3) ShadowMountPlus
-    hen_set("sending", "Sende ShadowMountPlus 1.17beta13b ...", "nexhen")
-    mstream = HenStreamer(ip, shadow, "shadowmountplus", {})
-    try:
-        mstream.start()
-    except OSError as exc:
-        hen_set("failed", "ShadowMountPlus-Push fehlgeschlagen: %s" % exc, "nexhen")
-        return
-    HEN_STREAMS.append(mstream)
-    time.sleep(2.0)
-    if mstream.closed.is_set():
-        hen_set("stalled", "ShadowMountPlus wurde beendet/abgelehnt. Bitte PS5 prüfen und neu versuchen.", "nexhen")
-        return
-    hen_set("live", "nexHEN + ShadowMountPlus sind geladen — viel Spaß!", "nexhen")
+    if hen_send_shadowmount(ip, "nexhen"):
+        hen_set("live", "nexHEN + ShadowMountPlus sind geladen — viel Spaß!", "nexhen")
 
 def hen_page_here():
     with PAGE_LOCK:

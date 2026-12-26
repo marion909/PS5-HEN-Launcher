@@ -153,11 +153,10 @@ const HEN_UI = {
 
 const HEN_META = {
   aniketos: {
-    name: 'AniketosHEN',
-    tag: 'Deaktiviert',
-    desc: 'Toolbox, ShellUI-Overlay mit FPS/Hardware-Anzeige, Plugins und Debug-Settings.',
-    cta: 'Nicht verfügbar',
-    disabled: true,
+    name: 'AniketosHEN + ShadowMountPlus',
+    tag: 'Alternativ',
+    desc: 'Lädt kstuff-ng-fastrace → 20 s warten → AniketosHEN (daemon + util) → 5 s warten → ShadowMountPlus 1.17beta13b.',
+    cta: 'AniketosHEN + ShadowMountPlus laden',
   },
   nexhen: {
     name: 'nexHEN + ShadowMountPlus',
@@ -360,7 +359,7 @@ function henUiBuild(info) {
     card.className = 'hen-card' + (meta.disabled === true ? ' hen-disabled' : '');
     card.setAttribute('data-hen', id);
     card.disabled = meta.disabled === true;
-    if (meta.disabled !== true && !document.querySelector('.hen-card[autofocus]')) card.autofocus = true;
+    if (i === 0) card.autofocus = true;
 
     const tag = document.createElement('span');
     tag.className = 'hen-tag';
@@ -400,7 +399,7 @@ function henUiBuild(info) {
 
   const warn = document.createElement('div');
   warn.className = 'hen-warn';
-  warn.textContent = 'Nach dem Klick auf nexHEN + ShadowMountPlus mit CIRCLE / PS → Home zur Home-Zentrale zurückgehen: Sobald du den Guide verlassen hast, startet die Payload-Kette automatisch (kstuff → 20 s → nexHEN → 5 s → ShadowMountPlus).';
+  warn.textContent = 'Nach dem Klick auf deinen HEN (AniketosHEN oder nexHEN) mit CIRCLE / PS → Home zur Home-Zentrale zurückgehen: Sobald du den Guide verlassen hast, startet die Payload-Kette automatisch (kstuff → 20 s → HEN → 5 s → ShadowMountPlus).';
   root.appendChild(warn);
 
   const hint = document.createElement('div');

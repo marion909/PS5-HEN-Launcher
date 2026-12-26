@@ -13,7 +13,7 @@
 
 Our PS5 jailbreak host for **firmware 14.00 and 14.10**: a local web launcher in
 the User's Guide with a big **Jailbreak** button, a built-in HEN chooser
-(**nexHEN + ShadowMountPlus** active, **AniketosHEN** disabled) and automatic payload delivery after you leave the guide.
+(**nexHEN + ShadowMountPlus** and **AniketosHEN + ShadowMountPlus** selectable) and automatic payload delivery after you leave the guide.
 
 > **Use only on hardware you own and are authorised to test.**
 > The unlock is temporary per boot. Back up your user data before testing
@@ -29,10 +29,10 @@ the User's Guide with a big **Jailbreak** button, a built-in HEN chooser
   stock `elfldr-v0.28` / `socksrv` and leaves **TCP 9021** open.
 - **Launcher UI:** starts on a **Jailbreak** screen; the exploit only runs when
   you press the button. After success it switches to the HEN chooser.
-- **HEN chooser:** the active option loads **kstuff-ng-fastrace v1.0**, waits
-  **20 s**, loads **nexHEN v1.50**, waits **5 s**, then loads
-  **ShadowMountPlus 1.17beta13b** over TCP 9021. **AniketosHEN** is listed but
-  disabled.
+- **HEN chooser:** both options load **kstuff-ng-fastrace v1.0** first, wait
+  **20 s**, load the selected HEN (**nexHEN v1.50** or **AniketosHEN**
+  daemon + util), wait **5 s**, then load **ShadowMountPlus 1.17beta13b** over
+  TCP 9021.
 - **Automatic payload push:** after clicking nexHEN + ShadowMountPlus, back out
   to the Home screen; the host detects that User's Guide was left and pushes the
   whole chain (kstuff → 20 s → nexHEN → 5 s → ShadowMountPlus) by itself.
@@ -88,12 +88,12 @@ elevation and allow Python through the firewall.
 2. Open **Settings → User's Guide**, accept the self-signed certificate once.
 3. Press the big **Jailbreak** button in the middle of the page. The exploit
    does **not** start automatically; keep User's Guide open while it runs.
-4. Wait for the **HEN chooser** (`Jailbreak erfolgreich`). Select **nexHEN +
-   ShadowMountPlus laden**.
+4. Wait for the **HEN chooser** (`Jailbreak erfolgreich`). Select either
+   **nexHEN + ShadowMountPlus laden** or **AniketosHEN + ShadowMountPlus laden**.
 5. **Immediately back out to the Home screen** with **Circle** or
    **PS → Home**. The page stops its heartbeat when the guide is closed/hidden;
    after ~2 seconds `host.py` automatically pushes **kstuff-ng-fastrace v1.0**,
-   waits **20 s**, sends **nexHEN v1.50**, waits **5 s**, and sends
+   waits **20 s**, sends the selected HEN, waits **5 s**, and sends
    **ShadowMountPlus 1.17beta13b**.
 6. Stay on the Home screen; the status reaches `live` and nexHEN's Toolbox is
    available under Settings → ★ nexHEN Toolbox.
@@ -122,7 +122,7 @@ elevation and allow Python through the firewall.
 | Provider | Status | Files |
 |---|---|---|
 | **nexHEN v1.50 + ShadowMountPlus** | Active | `artifacts/kstuff/kstuff-ng-fastrace.elf`, `artifacts/nexhen/nexHEN-PS5.elf`, `artifacts/shadowmountplus/shadowmountplus.elf` |
-| **AniketosHEN** | Included, **disabled in UI** | `artifacts/aniketoshen-1400/daemon_1400.elf`, `util_1400.elf` |
+| **AniketosHEN + ShadowMountPlus** | Active, selectable | `artifacts/aniketoshen-1400/daemon_1400.elf`, `util_1400.elf` |
 
 Checksums (SHA-256):
 
