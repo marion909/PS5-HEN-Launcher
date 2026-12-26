@@ -154,16 +154,16 @@ const HEN_UI = {
 const HEN_META = {
   aniketos: {
     name: 'AniketosHEN',
-    tag: 'Empfohlen',
-    desc: 'Lädt zuerst kstuff-ng, dann AniketosHEN: Toolbox, ShellUI-Overlay mit FPS/Hardware-Anzeige, Plugins und Debug-Settings.',
-    cta: 'AniketosHEN laden',
-  },
-  nexhen: {
-    name: 'nexHEN',
     tag: 'Deaktiviert',
-    desc: 'Toolbox, Home-Ordner, Overlay, Plugins, PKG-Installer, FTP und Web-Server.',
+    desc: 'Toolbox, ShellUI-Overlay mit FPS/Hardware-Anzeige, Plugins und Debug-Settings.',
     cta: 'Nicht verfügbar',
     disabled: true,
+  },
+  nexhen: {
+    name: 'nexHEN + ShadowMountPlus',
+    tag: 'Empfohlen',
+    desc: 'Lädt kstuff-ng-fastrace → 20 s warten → nexHEN v1.50 → 5 s warten → ShadowMountPlus 1.17beta13b.',
+    cta: 'nexHEN + ShadowMountPlus laden',
   },
 };
 
@@ -351,7 +351,7 @@ function henUiBuild(info) {
 
   const cards = document.createElement('div');
   cards.className = 'hen-cards';
-  const ids = ['aniketos', 'nexhen'];
+  const ids = ['nexhen', 'aniketos'];
   for (let i = 0; i < ids.length; i++) {
     const id = ids[i];
     const meta = HEN_META[id];
@@ -360,7 +360,7 @@ function henUiBuild(info) {
     card.className = 'hen-card' + (meta.disabled === true ? ' hen-disabled' : '');
     card.setAttribute('data-hen', id);
     card.disabled = meta.disabled === true;
-    if (i === 0) card.autofocus = true;
+    if (meta.disabled !== true && !document.querySelector('.hen-card[autofocus]')) card.autofocus = true;
 
     const tag = document.createElement('span');
     tag.className = 'hen-tag';
@@ -400,7 +400,7 @@ function henUiBuild(info) {
 
   const warn = document.createElement('div');
   warn.className = 'hen-warn';
-  warn.textContent = 'Nach dem Klick auf AniketosHEN mit CIRCLE / PS → Home zur Home-Zentrale zurückgehen: Sobald du den Guide verlassen hast, wird der HEN automatisch geladen und die Toolbox erscheint.';
+  warn.textContent = 'Nach dem Klick auf nexHEN + ShadowMountPlus mit CIRCLE / PS → Home zur Home-Zentrale zurückgehen: Sobald du den Guide verlassen hast, startet die Payload-Kette automatisch (kstuff → 20 s → nexHEN → 5 s → ShadowMountPlus).';
   root.appendChild(warn);
 
   const hint = document.createElement('div');
@@ -409,7 +409,7 @@ function henUiBuild(info) {
   root.appendChild(hint);
 
   HEN_UI.info = info || {};
-  try { HEN_UI.cards.aniketos.focus(); } catch (ignore_focus) {}
+  try { (HEN_UI.cards.nexhen || HEN_UI.cards.aniketos).focus(); } catch (ignore_focus) {}
 }
 
 function henUiShow(info) {
@@ -421,7 +421,7 @@ function henUiShow(info) {
   const con = document.getElementById('console');
   if (con) con.className = 'hen-hidden';
   if (globalThis.HEN_AUTO_LOAD === true) {
-    const pick = globalThis.HEN_DEFAULT === 'nexhen' ? 'nexhen' : 'aniketos';
+    const pick = globalThis.HEN_DEFAULT === 'aniketos' ? 'aniketos' : 'nexhen';
     setTimeout(function () { henUiLoad(pick); }, 300);
   }
 }
@@ -480,7 +480,7 @@ function henUiBeacon(tag, data) {
 
 function henUiHostPush(provider) {
   const label = (HEN_META[provider] && HEN_META[provider].name) || provider;
-  henUiStatus('AniketosHEN wird vorbereitet — JETZT mit CIRCLE / PS → Home zur Home-Zentrale zurückgehen. Sobald du den Guide verlassen hast, startet AniketosHEN automatisch.', 'busy');
+  henUiStatus(label + ' wird vorbereitet — JETZT mit CIRCLE / PS → Home zur Home-Zentrale zurückgehen. Sobald du den Guide verlassen hast, startet die Payload-Kette automatisch.', 'busy');
   try {
     if (!HEN_UI.hbHooked) {
       HEN_UI.hbHooked = true;

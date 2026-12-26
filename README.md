@@ -13,8 +13,7 @@
 
 Our PS5 jailbreak host for **firmware 14.00 and 14.10**: a local web launcher in
 the User's Guide with a big **Jailbreak** button, a built-in HEN chooser
-(**AniketosHEN** active, **nexHEN** included but disabled) and automatic HEN
-delivery after you leave the guide.
+(**nexHEN + ShadowMountPlus** active, **AniketosHEN** disabled) and automatic payload delivery after you leave the guide.
 
 > **Use only on hardware you own and are authorised to test.**
 > The unlock is temporary per boot. Back up your user data before testing
@@ -30,13 +29,13 @@ delivery after you leave the guide.
   stock `elfldr-v0.28` / `socksrv` and leaves **TCP 9021** open.
 - **Launcher UI:** starts on a **Jailbreak** screen; the exploit only runs when
   you press the button. After success it switches to the HEN chooser.
-- **HEN chooser:** loads **kstuff-ng** (`kstuff_14-23_felix.elf`) as the first
-  payload, waits a 12 s settle window, then loads **AniketosHEN**
-  (`daemon_1400.elf` + `util_1400.elf`) over TCP 9021 with `Toolbox online` /
-  `ShellUI attached` checks. **nexHEN** is listed but disabled.
-- **Automatic HEN push:** after clicking AniketosHEN, back out to the Home
-  screen; the host detects that User's Guide was left and pushes the daemon and
-  util by itself.
+- **HEN chooser:** the active option loads **kstuff-ng-fastrace v1.0**, waits
+  **20 s**, loads **nexHEN v1.50**, waits **5 s**, then loads
+  **ShadowMountPlus 1.17beta13b** over TCP 9021. **AniketosHEN** is listed but
+  disabled.
+- **Automatic payload push:** after clicking nexHEN + ShadowMountPlus, back out
+  to the Home screen; the host detects that User's Guide was left and pushes the
+  whole chain (kstuff → 20 s → nexHEN → 5 s → ShadowMountPlus) by itself.
 - **Reliability fixes:** 64-target fd reclaim for 14.10, 14.00 dynamic `fdShift`,
   tail fallbacks, fast tail-miss abort, cold-start heap marker rescue
   (`STAGE_HEAP`), HEN startup-race fix, and conflict guards between HENs.
@@ -67,9 +66,8 @@ of the PS5 that opened the page.
 - HEN push/status endpoints (`/hen/status`, `POST /beacon/HEN_ARM`,
   `POST /beacon/HEN_HERE`, `POST /beacon/HEN_LOAD`)
 
-No separate watcher script is needed; AniketosHEN's ELF files are in
-`artifacts/aniketoshen-1400/` and the certificate is included in
-`certs/localhost.pem`.
+No separate watcher script is needed; kstuff, nexHEN and ShadowMountPlus are in
+`artifacts/` and the certificate is included in `certs/localhost.pem`.
 
 Useful options:
 
@@ -90,17 +88,15 @@ elevation and allow Python through the firewall.
 2. Open **Settings → User's Guide**, accept the self-signed certificate once.
 3. Press the big **Jailbreak** button in the middle of the page. The exploit
    does **not** start automatically; keep User's Guide open while it runs.
-4. Wait for the **HEN chooser** (`Jailbreak erfolgreich`). Select **AniketosHEN
-   laden**.
+4. Wait for the **HEN chooser** (`Jailbreak erfolgreich`). Select **nexHEN +
+   ShadowMountPlus laden**.
 5. **Immediately back out to the Home screen** with **Circle** or
    **PS → Home**. The page stops its heartbeat when the guide is closed/hidden;
-   after ~2 seconds `host.py` automatically pushes **kstuff-ng as the first
-   payload**, waits a 12 s settle window, then sends the AniketosHEN daemon,
-   waits for `Toolbox online` / `StartUp thread`, and finally sends util and
-   waits for `ShellUI attached`.
-6. Stay on the Home screen until the **★AniketosHEN Toolbox / overlay** appears
-   (watch the `[HEN]` lines in the host terminal; the page status reaches
-   `live`). Ports `9048` (daemon) and `5055` (util API) should be open.
+   after ~2 seconds `host.py` automatically pushes **kstuff-ng-fastrace v1.0**,
+   waits **20 s**, sends **nexHEN v1.50**, waits **5 s**, and sends
+   **ShadowMountPlus 1.17beta13b**.
+6. Stay on the Home screen; the status reaches `live` and nexHEN's Toolbox is
+   available under Settings → ★ nexHEN Toolbox.
 
 ### Retry and important rules
 
@@ -109,13 +105,11 @@ elevation and allow Python through the firewall.
   completely with **Circle**, wait briefly, and reopen it from Settings with
   **Cross** for a fresh WebContent process. **Never use `location.reload()`** —
   it reuses the stale heap.
-- Do **not** stay in User's Guide after clicking AniketosHEN laden: the
-  toolbox injection needs the Home screen. The host waits until the guide is
-  left before pushing.
-- Do **not** load AniketosHEN on top of another running HEN (e.g. nexHEN).
-  `host.py` refuses pushes when the other HEN's ports are open
-  (`2121`/`3232`/`8080`/`2323` for nexHEN, `9048`/`5055` for AniketosHEN).
-  Reboot the PS5 for a clean HEN state.
+- Do **not** stay in User's Guide after clicking nexHEN + ShadowMountPlus: the
+  injection needs the Home screen. The host waits until the guide is left
+  before pushing.
+- `host.py` refuses to load nexHEN while AniketosHEN is still running
+  (`9048`/`5055`). Reboot the PS5 for a clean HEN state.
 - After a PS5 reboot/crash, wait until the Home screen is fully loaded before
   opening User's Guide.
 - If the daemon logs `Toolbox online` never appears, `host.py` does not send
@@ -127,27 +121,23 @@ elevation and allow Python through the firewall.
 
 | Provider | Status | Files |
 |---|---|---|
-| **AniketosHEN** | Active, tested | `artifacts/kstuff/kstuff_14-23_felix.elf` (first), `artifacts/aniketoshen-1400/daemon_1400.elf`, `util_1400.elf` |
-| **nexHEN v1.10** | Included, **disabled in UI** | `artifacts/nexhen/nexHEN-PS5.elf` |
+| **nexHEN v1.50 + ShadowMountPlus** | Active | `artifacts/kstuff/kstuff-ng-fastrace.elf`, `artifacts/nexhen/nexHEN-PS5.elf`, `artifacts/shadowmountplus/shadowmountplus.elf` |
+| **AniketosHEN** | Included, **disabled in UI** | `artifacts/aniketoshen-1400/daemon_1400.elf`, `util_1400.elf` |
 
 Checksums (SHA-256):
 
 ```text
-50b455d9ed0506b7f87fb4c1d25994fc63cf21d9c2ff9d130d3e7a4db22e9903  kstuff_14-23_felix.elf
-fba300dc6120e0e1b7f0ef5f5e69c5675e05301efda7d7843fcc6b10c2b64e98  daemon_1400.elf
-7c74461ffccef0032afa1f02dfbac4b8d365914edfa5c775055e4362c9371866  util_1400.elf
-7ca88ac3bb30e45476188df820c33b652bb245baf06f8c910ea5a714c26e131b  nexHEN-PS5.elf
+20fcc7518c2d883bc7834f3707f68449fe4197d9f1f291d777c03ce25a9ffbc6  kstuff-ng-fastrace.elf
+90696a2dbda2ba57f0bdc970d88da053cec2b0da5e3f30972ebf9c6ad87caf04  nexHEN-PS5.elf
+ae28a25402ffa3d11edf0de835aab052d2514ac7b1a4b0a50c38ddb853b5986e  shadowmountplus.elf
 ```
 
-kstuff-ng is sent first and stays resident; it logs via klog (no stdout), so
-`host.py` keeps its TCP 9021 connection open, waits `PS5_KSTUFF_SETTLE`
-(default 12 s) and only then pushes AniketosHEN. See
-`artifacts/kstuff/README.md` for the upstream source and GPL-3.0 notice.
-AniketosHEN is a locally rebuilt 14.x port (see
-`artifacts/aniketoshen-1400/BUILD_INFO.md` and `ANIKETOSHEN_14.00.md`).
-nexHEN is GPL-3.0 software from `ItsJokerZz/nexHEN`; see
-`artifacts/nexhen/README.md` for source/license details. It is kept in the
-repository for future testing but should not be mixed with AniketosHEN.
+`kstuff-ng-fastrace`, nexHEN and ShadowMountPlus are sent in order over TCP
+9021 with `PS5_KSTUFF_SETTLE=20` and `PS5_NEXHEN_GAP=5` (both configurable).
+`artifacts/kstuff/README.md`, `artifacts/nexhen/README.md` and
+`artifacts/shadowmountplus/README.md` document upstream sources and GPL-3.0
+notices. ShadowMountPlus keeps running and mounts folder/image apps (BlackBox,
+Overdrive, …) from `/data/homebrew`.
 
 ## Public tester server (optional)
 
@@ -220,9 +210,10 @@ document/en/ps5/
   src/poc/payload.probe757.js    14.00 probe
   src/poc/payload.probe1410.js   14.10 probe
   src/firmware/                  offsets + calibration for 13.60 / 14.00 / 14.10
-artifacts/kstuff/                kstuff_14-23_felix.elf + SHA256 + source/license note
+artifacts/kstuff/                kstuff-ng-fastrace.elf + SHA256 + source/license note
 artifacts/aniketoshen-1400/      rebuilt daemon_1400.elf, util_1400.elf, patch, BUILD_INFO
-artifacts/nexhen/                nexHEN v1.10 ELF + SHA256 + license note (disabled in UI)
+artifacts/nexhen/                nexHEN v1.50 ELF + SHA256 + license note
+artifacts/shadowmountplus/       ShadowMountPlus 1.17beta13b ELF + SHA256
 Tester/server.py                 public DNS/HTTPS/HTTP tester server (browser pull)
 scripts/fakedns.py               fake DNS responder
 scripts/auto_hen_1410.py         optional CLI watcher (not required with the launcher UI)

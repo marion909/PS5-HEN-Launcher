@@ -24,8 +24,10 @@ DNS_SCRIPT = os.path.join(ROOT, "scripts", "fakedns.py")
 
 ANIKETOS_DIR = os.path.join(ROOT, "artifacts", "aniketoshen-1400")
 NEXHEN_ELF = os.path.join(ROOT, "artifacts", "nexhen", "nexHEN-PS5.elf")
-KSTUFF_ELF = os.path.join(ROOT, "artifacts", "kstuff", "kstuff_14-23_felix.elf")
-KSTUFF_SETTLE_S = float(os.environ.get("PS5_KSTUFF_SETTLE", "12"))
+KSTUFF_ELF = os.path.join(ROOT, "artifacts", "kstuff", "kstuff-ng-fastrace.elf")
+SHADOWMOUNT_ELF = os.path.join(ROOT, "artifacts", "shadowmountplus", "shadowmountplus.elf")
+KSTUFF_SETTLE_S = float(os.environ.get("PS5_KSTUFF_SETTLE", "20"))
+NEXHEN_GAP_S = float(os.environ.get("PS5_NEXHEN_GAP", "5"))
 HEN_STREAMS = []
 HEN_PROVIDERS = {
     "aniketos": {
@@ -36,7 +38,9 @@ HEN_PROVIDERS = {
     },
     "nexhen": {
         "label": "nexHEN",
+        "kstuff": KSTUFF_ELF,
         "elf": NEXHEN_ELF,
+        "shadowmount": SHADOWMOUNT_ELF,
     },
 }
 
@@ -317,13 +321,20 @@ def hen_push_aniketos(ip):
 
 def hen_push_nexhen(ip):
     elf = HEN_PROVIDERS["nexhen"]["elf"]
+    shadow = HEN_PROVIDERS["nexhen"]["shadowmount"]
     if not os.path.isfile(elf):
         hen_set("failed", "nexHEN-PS5.elf fehlt im artifacts-Ordner.", "nexhen")
+        return
+    if not os.path.isfile(shadow):
+        hen_set("failed", "shadowmountplus.elf fehlt im artifacts-Ordner.", "nexhen")
+        return
+    if not os.path.isfile(KSTUFF_ELF):
+        hen_set("failed", "kstuff-ELF fehlt im artifacts-Ordner.", "nexhen")
         return
     if port_open(ip, 9048, 0.4) or port_open(ip, 5055, 0.4):
         hen_set("failed", "AniketosHEN läuft noch auf der PS5. Bitte PS5 neu starten, bevor du nexHEN lädst.", "nexhen")
         return
-    if any(port_open(ip, p, 0.25) for p in (2323, 8080, 2121, 3232)):
+    if any(port_open(ip, p, 0.25) for p in (3232, 8080, 2323)):
         hen_set("live", "nexHEN läuft bereits.", "nexhen")
         return
     hen_set("waiting", "Warte auf socksrv auf Port 9021 ...", "nexhen")
@@ -333,34 +344,52 @@ def hen_push_nexhen(ip):
     if not port_open(ip, 9021, 1.0):
         hen_set("failed", "TCP 9021 ist nicht offen — bitte Exploit erneut versuchen.", "nexhen")
         return
-    hen_set("sending", "Sende nexHEN-PS5.elf (2,1 MB) ...", "nexhen")
-    unpacked = threading.Event()
-    stream = HenStreamer(ip, elf, "nexhen", {
-        "nexHEN": unpacked,
-    })
+
+    # 1) kstuff-ng-fastrace first, keep the stream open and wait 20 s.
+    hen_set("sending", "Sende kstuff-ng-fastrace als ersten Payload ...", "nexhen")
+    kstream = HenStreamer(ip, KSTUFF_ELF, "kstuff", {})
     try:
-        stream.start()
+        kstream.start()
+    except OSError as exc:
+        hen_set("failed", "kstuff-Push fehlgeschlagen: %s" % exc, "nexhen")
+        return
+    HEN_STREAMS.append(kstream)
+    print("[HEN] kstuff sent; waiting %.1fs before nexHEN" % KSTUFF_SETTLE_S, flush=True)
+    hen_set("booting", "kstuff-ng-fastrace geladen — warte %.0fs, dann nexHEN ..." % KSTUFF_SETTLE_S, "nexhen")
+    deadline = time.time() + KSTUFF_SETTLE_S
+    while time.time() < deadline and not kstream.closed.is_set():
+        time.sleep(0.2)
+    if kstream.closed.is_set():
+        hen_set("failed", "kstuff wurde vorzeitig beendet (ELF-Loader-Verbindung geschlossen). nexHEN nicht gesendet — PS5 neu starten und erneut versuchen.", "nexhen")
+        return
+
+    # 2) nexHEN v1.50
+    hen_set("sending", "Sende nexHEN v1.50 ...", "nexhen")
+    nstream = HenStreamer(ip, elf, "nexhen", {"nexHEN": threading.Event(), "unpacked bytes": threading.Event(), "handed to the loader": threading.Event()})
+    try:
+        nstream.start()
     except OSError as exc:
         hen_set("failed", "nexHEN-Push fehlgeschlagen: %s" % exc, "nexhen")
         return
-    try:
-        hen_set("booting", "nexHEN wird entpackt und gestartet ...", "nexhen")
-        deadline = time.time() + 45
-        live = False
-        while time.time() < deadline:
-            if any(port_open(ip, p, 0.25) for p in (2323, 8080, 2121, 3232)):
-                live = True
-                break
-            time.sleep(0.5)
-        if live:
-            hen_set("live", "nexHEN ist bereit — Toolbox unter Einstellungen ★ nexHEN Toolbox. Viel Spaß!", "nexhen")
-        elif unpacked.is_set() or stream.closed.is_set():
-            hen_set("live", "nexHEN wurde geladen. Falls die Toolbox nicht erscheint: Circle/Home drücken.", "nexhen")
-        else:
-            hen_set("stalled", "nexHEN gesendet, aber keine Dienste sichtbar. Erneut versuchen?", "nexhen")
-    finally:
-        stream.close()
+    HEN_STREAMS.append(nstream)
+    print("[HEN] nexHEN sent; waiting %.1fs before ShadowMountPlus" % NEXHEN_GAP_S, flush=True)
+    hen_set("booting", "nexHEN geladen — warte %.0fs, dann ShadowMountPlus ..." % NEXHEN_GAP_S, "nexhen")
+    time.sleep(NEXHEN_GAP_S)
 
+    # 3) ShadowMountPlus
+    hen_set("sending", "Sende ShadowMountPlus 1.17beta13b ...", "nexhen")
+    mstream = HenStreamer(ip, shadow, "shadowmountplus", {})
+    try:
+        mstream.start()
+    except OSError as exc:
+        hen_set("failed", "ShadowMountPlus-Push fehlgeschlagen: %s" % exc, "nexhen")
+        return
+    HEN_STREAMS.append(mstream)
+    time.sleep(2.0)
+    if mstream.closed.is_set():
+        hen_set("stalled", "ShadowMountPlus wurde beendet/abgelehnt. Bitte PS5 prüfen und neu versuchen.", "nexhen")
+        return
+    hen_set("live", "nexHEN + ShadowMountPlus sind geladen — viel Spaß!", "nexhen")
 
 def hen_page_here():
     with PAGE_LOCK:
