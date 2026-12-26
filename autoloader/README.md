@@ -151,7 +151,7 @@ Der Workflow [`.github/workflows/autoloader.yml`](../.github/workflows/autoloade
 baut bei jedem Push auf `autoloader/**` (oder manuell per *workflow_dispatch*):
 
 - Artifact **`ps5-hen-loader-installer`** → `installer.elf`
-- Release-Asset **`ps5-hen-loader.elf`** unter Tag `hen-autoloader-v1.0.1`
+- Release-Asset **`ps5-hen-loader.elf`** unter Tag `hen-autoloader-v1.0.2`
 
 ### Lokal mit Docker
 
@@ -171,15 +171,26 @@ Ergebnis: `autoloader/installer.elf`.
 ## Die 14.10-Kette bleibt unverändert
 
 `tools/build_page.py` kopiert die Exploit-Dateien aus `document/en/ps5/src` und
-prüft, dass **nur** Cache-Busting-Query-Strings entfernt wurden, damit die
-Dateien offline aus dem AppCache geladen werden können:
+prüft per Assertion, dass **nur** die unten dokumentierten Query-String- bzw.
+Heap-Bound-Anpassungen stattfinden:
 
 | Datei | Änderung |
 |---|---|
-| `core.js`, `firmware/impl.js`, `firmware/offsets/14.00.js`, `14.10.js`, `firmware/calibration/14.00.js`, `14.10.js`, `webkit/arw.js`, `native/rop.js`, `call.js`, `arena.js`, `userland.js` | **unverändert** (byte-identisch) |
+| `core.js`, `firmware/impl.js`, `firmware/offsets/14.00.js`, `14.10.js`, `firmware/calibration/14.00.js`, `14.10.js`, `native/rop.js`, `call.js`, `arena.js`, `userland.js` | **unverändert** (byte-identisch) |
 | `native/boot.js` | nur `?v=${Date.now()}_${attempt}` am dynamischen POC-Script-URL entfernt |
 | `poc/payload.probe757.js`, `poc/payload.probe1410.js` | nur `?t=${Date.now()}` am ELF-XHR-URL entfernt |
 | `poc/probe757_payload.elf` | **unverändert** |
+| `webkit/arw.js` | **nur Heap-Sanity-Bounds** (8 Literale): `0x1002000000`/`0x1003000000` → `0x1080000000`; keine Exploit-Logik geändert |
+
+**Warum die Heap-Bound-Anpassung in `arw.js`?** Die 14.10-Kette prüft, ob
+WebContent-fastMalloc-Pointer im Bereich `0x1000000000..0x1002000000` (512 MB)
+liegen. Im Homescreen-Browser-App-Prozess liegt der Heap einige MB höher als
+in User's Guide (Diagnose v1.0.1: `wrapper=0x100225aae0`,
+`table=0x1001db1e60`), weshalb ein gültiger Wrapper-Pointer an der zu engen
+512-MB-Grenze scheiterte (`INCONCLUSIVE_THENABLE_WRAPPER_RANGE`). Die
+Autoloader-Stage erweitert dieselbe Sanity-Grenze auf die vollen 2 GiB des
+fastMalloc-Bereichs (`0x1080000000`, wie im neueren ElNino-`arw.js`). Die
+eigentliche Exploit-Kette/Mathematik bleibt unangetastet.
 
 Der Build bricht ab, falls eine Ersetzung nicht exakt einmal vorkommt oder
 sich dadurch etwas anderes als der Query-String ändert. Die SHA-256-Werte von

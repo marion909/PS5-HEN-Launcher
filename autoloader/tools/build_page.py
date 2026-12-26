@@ -35,24 +35,39 @@ CHAIN_FILES = (
     "firmware/offsets/14.10.js",
     "firmware/calibration/14.00.js",
     "firmware/calibration/14.10.js",
-    "webkit/arw.js",
     "native/rop.js",
     "native/call.js",
     "native/arena.js",
     "userland.js",
 )
 
-# Files where ONLY the listed dynamic query suffixes are stripped for AppCache.
+# Files where ONLY the listed cache-busting query suffixes are stripped for AppCache.
 URL_STRIP_FILES = {
     "native/boot.js": (
-        ("src/poc/${poc_script}?v=${Date.now()}_${attempt}", "src/poc/${poc_script}"),
+        ("src/poc/${poc_script}?v=${Date.now()}_${attempt}", "src/poc/${poc_script}", 1),
     ),
     "poc/payload.probe757.js": (
-        ("'src/poc/probe757_payload.elf?t=' + Date.now()", "'src/poc/probe757_payload.elf'"),
+        ("'src/poc/probe757_payload.elf?t=' + Date.now()", "'src/poc/probe757_payload.elf'", 1),
     ),
     "poc/payload.probe1410.js": (
-        ("'src/poc/probe757_payload.elf?t=' + Date.now()", "'src/poc/probe757_payload.elf'"),
+        ("'src/poc/probe757_payload.elf?t=' + Date.now()", "'src/poc/probe757_payload.elf'", 1),
     ),
+}
+
+# Autoloader-only heap sanity bound fix (does NOT touch exploit math/logic):
+# The 14.10 chain's arw.js validates WebContent fastMalloc pointers against
+# 0x1000000000..0x1002000000. In the PS5 homescreen browser app the WebContent
+# heap is shifted a few MB higher than in User's Guide (diagnostic in v1.0.1:
+# wrapper=0x100225aae0, table=0x1001db1e60), so a valid wrapper pointer fails
+# THENABLE_WRAPPER_RANGE. ElNino's newer arw.js uses the full 2 GiB fastMalloc
+# region 0x1000000000..0x1080000000; widen the same sanity bound here.
+HEAP_BOUND_PATCHES = (
+    ("0x1002000000", "0x1080000000", 7),
+    ("x >= 0x1000000000 && x < 0x1003000000 && x % 8 === 0",
+     "x >= 0x1000000000 && x < 0x1080000000 && x % 8 === 0", 1),
+)
+HEAP_BOUND_FILES = {
+    "webkit/arw.js": HEAP_BOUND_PATCHES,
 }
 
 CHAIN_BINARIES = (
@@ -68,22 +83,25 @@ def stage_text(src_path, dst_path, replacements=()):
     with open(src_path, "rb") as f:
         raw = f.read()
     data = raw
-    for old, new in replacements:
+    for item in replacements:
+        old, new = item[0], item[1]
+        expected = item[2] if len(item) > 2 else 1
         old_b = old.encode("utf-8")
         new_b = new.encode("utf-8")
         count = data.count(old_b)
-        if count != 1:
+        if count != expected:
             raise SystemExit(
-                f"{src_path}: expected exactly 1 occurrence of {old!r}, found {count}"
+                f"{src_path}: expected {expected} occurrence(s) of {old!r}, found {count}"
             )
         data = data.replace(old_b, new_b)
     # Safety check: applying the inverse replacements must reproduce the source.
     if replacements:
         restored = data
-        for old, new in replacements:
+        for item in reversed(replacements):
+            old, new = item[0], item[1]
             restored = restored.replace(new.encode("utf-8"), old.encode("utf-8"))
         if restored != raw:
-            raise SystemExit(f"{src_path}: unexpected content change after URL strip")
+            raise SystemExit(f"{src_path}: unexpected content change after adaptation")
     else:
         if data != raw:
             raise SystemExit(f"{src_path}: copy changed unexpectedly")
@@ -131,6 +149,11 @@ def main():
         dst = os.path.join(output_dir, "src", rel)
         raw, data = stage_text(src, dst, replacements)
         print(f"  url-strip  {rel}  src={sha256_bytes(raw)}  staged={sha256_bytes(data)}")
+    for rel, replacements in HEAP_BOUND_FILES.items():
+        src = os.path.join(CHAIN_SRC, rel)
+        dst = os.path.join(output_dir, "src", rel)
+        raw, data = stage_text(src, dst, replacements)
+        print(f"  heap-bound {rel}  src={sha256_bytes(raw)}  staged={sha256_bytes(data)}")
     for rel in CHAIN_BINARIES:
         src = os.path.join(CHAIN_SRC, rel)
         dst = os.path.join(output_dir, "src", rel)
