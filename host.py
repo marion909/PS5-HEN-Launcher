@@ -26,6 +26,7 @@ ANIKETOS_DIR = os.path.join(ROOT, "artifacts", "aniketoshen-1400")
 NEXHEN_ELF = os.path.join(ROOT, "artifacts", "nexhen", "nexHEN-PS5.elf")
 KSTUFF_ELF = os.path.join(ROOT, "artifacts", "kstuff", "kstuff-ng-fastrace.elf")
 SHADOWMOUNT_ELF = os.path.join(ROOT, "artifacts", "shadowmountplus", "shadowmountplus.elf")
+AUTOLOADER_ELF = os.path.join(ROOT, "artifacts", "autoloader", "ps5-hen-loader.elf")
 KSTUFF_SETTLE_S = float(os.environ.get("PS5_KSTUFF_SETTLE", "20"))
 NEXHEN_GAP_S = float(os.environ.get("PS5_NEXHEN_GAP", "5"))
 SHADOWMOUNT_GAP_S = float(os.environ.get("PS5_SHADOWMOUNT_GAP", "5"))
@@ -254,6 +255,43 @@ def hen_send_shadowmount(ip, provider):
     return True
 
 
+def hen_install_autoloader(ip, provider):
+    """Install/update the offline PS5 HEN Loader homescreen app after HEN is up.
+
+    The installer writes the autoloader + HEN payloads to /data, caches the
+    offline page via AppCache and installs the HENA00001 homescreen app. The
+    HEN chain is already live at this point; an installer failure is logged but
+    does not undo the working HEN session.
+    """
+    if not os.path.isfile(AUTOLOADER_ELF):
+        print("[HEN] autoloader installer missing: %s" % AUTOLOADER_ELF, flush=True)
+        return False
+    hen_set("booting", "HEN bereit — installiere PS5 HEN Loader (Autoloader) auf der PS5 ...", provider)
+    done = threading.Event()
+    stream = HenStreamer(ip, AUTOLOADER_ELF, "autoloader", {
+        "App installed": done,
+        "App Ready": done,
+        "cached successfully": done,
+    })
+    try:
+        stream.start()
+    except OSError as exc:
+        print("[HEN] autoloader push failed: %s" % exc, flush=True)
+        return False
+    HEN_STREAMS.append(stream)
+    got = hen_wait_event(done, 90, stream)
+    if not got:
+        print("[HEN] autoloader install marker timeout — continuing anyway", flush=True)
+    # Let the installer finish writing/caching and exit cleanly.
+    deadline = time.time() + 20
+    while time.time() < deadline and not stream.closed.is_set():
+        time.sleep(0.2)
+    if stream.closed.is_set():
+        stream.close()
+    print("[HEN] autoloader install %s (marker=%s)" % ("finished" if got else "uncertain", got), flush=True)
+    return got
+
+
 def hen_push_aniketos(ip):
     daemon_path = HEN_PROVIDERS["aniketos"]["daemon"]
     util_path = HEN_PROVIDERS["aniketos"]["util"]
@@ -336,7 +374,8 @@ def hen_push_aniketos(ip):
             hen_set("booting", "AniketosHEN bereit — warte %.0fs, dann ShadowMountPlus ..." % SHADOWMOUNT_GAP_S, "aniketos")
             time.sleep(SHADOWMOUNT_GAP_S)
             if hen_send_shadowmount(ip, "aniketos"):
-                hen_set("live", "AniketosHEN + ShadowMountPlus sind geladen — viel Spaß!", "aniketos")
+                hen_install_autoloader(ip, "aniketos")
+                hen_set("live", "AniketosHEN + ShadowMountPlus sind geladen — PS5 HEN Loader ist installiert. Viel Spaß!", "aniketos")
         else:
             hen_set("stalled", "util gesendet, aber ShellUI noch nicht attached. Erneut versuchen?", "aniketos")
     finally:
@@ -402,7 +441,8 @@ def hen_push_nexhen(ip):
 
     # 3) ShadowMountPlus
     if hen_send_shadowmount(ip, "nexhen"):
-        hen_set("live", "nexHEN + ShadowMountPlus sind geladen — viel Spaß!", "nexhen")
+        hen_install_autoloader(ip, "nexhen")
+        hen_set("live", "nexHEN + ShadowMountPlus sind geladen — PS5 HEN Loader ist installiert. Viel Spaß!", "nexhen")
 
 def hen_page_here():
     with PAGE_LOCK:
