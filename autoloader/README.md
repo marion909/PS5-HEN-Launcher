@@ -1,57 +1,57 @@
-# PS5 HEN Loader — Offline-Autoloader (14.00 / 14.10)
+# PS5 HEN Loader — Offline Autoloader (14.00 / 14.10)
 
-Der **PS5 HEN Loader** ist eine Homescreen-App für die PS5, die unseren
-14.10-Jailbreak komplett **offline** startet: kein PC, kein DNS-Server, kein
-lokaler Host.
+The **PS5 HEN Loader** is a PS5 homescreen app that runs our 14.10 jailbreak
+completely **offline**: no PC, no DNS server, no local host.
 
-- Exploit-Kette, elfldr/socksrv und Payloads stecken im Installer bzw. unter
-  `/data` und werden über den AppCache der PS5 geladen.
-- Nach dem Jailbreak wählt man im HEN-Menü:
+- Exploit chain, elfldr/socksrv and payloads are embedded in the installer or
+  stored under `/data` and loaded through the PS5 AppCache.
+- After the jailbreak, choose from the menu:
   - **nexHEN + ShadowMountPlus**
   - **AniketosHEN + ShadowMountPlus**
-  - **kstuff + Payload Manager + ShadowMount** (ohne HEN; Payload-Manager-Web-UI
-    danach auf `http://<PS5-IP>:8084/`)
-- Alle Ketten laden zuerst **kstuff-ng-fastrace**, warten **20 s**, laden die
-  Auswahl, warten **5 s** und laden dann **ShadowMountPlus 1.17beta13b**.
+  - **kstuff + Payload Manager + ShadowMount** (no HEN; Payload Manager web UI
+    afterwards at `http://<PS5-IP>:8084/`)
+- Every chain loads **kstuff-ng-fastrace** first, waits **20 s**, loads the
+  selected payload, waits **5 s**, then loads **ShadowMountPlus 1.17beta13b**.
 
-## Payload-Ketten
+## Payload chains
 
-| Auswahl | Reihenfolge |
+| Option | Order |
 |---|---|
 | **nexHEN v1.50** | kstuff → `!20000` → nexHEN-PS5.elf → `!5000` → shadowmountplus.elf |
 | **AniketosHEN** | kstuff → `!20000` → aniketos-daemon.elf → `!10000` → aniketos-util.elf → `!5000` → shadowmountplus.elf |
-| **Ohne HEN** | kstuff → `!20000` → pldmgr_v0.6.6.elf → `!5000` → shadowmountplus.elf |
+| **No HEN** | kstuff → `!20000` → pldmgr_v0.6.6.elf → `!5000` → shadowmountplus.elf |
 
-## Auswahl ohne Dateischreiben
+## Selection without filesystem writes
 
-Der Installer legt drei vorkonfigurierte Autoloader-ELFs an:
+The installer writes three preconfigured autoloader ELFs:
 
-| Karte | ELF | Config |
+| Card | ELF | Config |
 |---|---|---|
 | nexHEN | `/data/hen_autoloader/autoload_nexhen.elf` | `/data/ps5_autoloader_webkit/autoload.txt` |
 | AniketosHEN | `/data/hen_autoloader/autoload_aniketos.elf` | `/data/ps5_autoloader_anikk/autoload.txt` |
-| Ohne HEN | `/data/hen_autoloader/autoload_pldmgr.elf` | `/data/ps5_autoloader_pldmg/autoload.txt` |
+| No HEN | `/data/hen_autoloader/autoload_pldmgr.elf` | `/data/ps5_autoloader_pldmg/autoload.txt` |
 
-`autoload_aniketos.elf` (`anikk`) und `autoload_pldmgr.elf` (`pldmg`) sind
-Kopien des eingebetteten `ps5-unified-autoloader`-ELFs mit gleichlangem
-Byte-Patch der Entry-Point-ID `webkit` und angepasstem Fallback-Pfad
-(`<tag>/autoload.txt`). Jede Karte lädt so deterministisch ihre eigene Config.
+`autoload_aniketos.elf` (`anikk`) and `autoload_pldmgr.elf` (`pldmg`) are
+copies of the embedded `ps5-unified-autoloader` ELF with a same-length byte
+patch of the entry-point ID `webkit` and an adjusted generic fallback path
+(`<tag>/autoload.txt`). Each card therefore deterministically loads its own
+config.
 
 ## Installation
 
-**Automatisch:** Jeder Jailbreak über `host.py` schickt nach der Payload-Kette
-`artifacts/autoloader/ps5-hen-loader.elf` an die PS5. Der Installer schreibt
-alle Dateien nach `/data`, cached die App und installiert **PS5 HEN Loader**
-(`HENA00001`). Danach PS5 einmal neu starten und die App vom Homescreen
-starten.
+**Automatic:** Every jailbreak via `host.py` sends
+`artifacts/autoloader/ps5-hen-loader.elf` after the payload chain. The installer
+writes all files to `/data`, caches the app and installs **PS5 HEN Loader**
+(`HENA00001`). Reboot the PS5 once afterwards and launch the app from the
+homescreen.
 
-**Manuell:** Installer-ELF über TCP 9021 senden:
+**Manual:** send the installer ELF over TCP 9021:
 
 ```sh
 python3 push_payload.py 192.168.0.31 ps5-hen-loader.elf 30
 ```
 
-## Dateien unter `/data`
+## Files under `/data`
 
 ```text
 /data/hen_autoloader/autoload_nexhen.elf
@@ -73,13 +73,13 @@ python3 push_payload.py 192.168.0.31 ps5-hen-loader.elf 30
 
 ## Build
 
-GitHub Actions (`.github/workflows/autoloader.yml`) baut bei jedem Push auf
-`autoloader/**` (oder relevante `artifacts/`) den Installer im
-PS5-Payload-SDK-Image und veröffentlicht ihn als Release-Asset
-**`ps5-hen-loader.elf`** (aktuell Tag `hen-autoloader-v1.0.3`) sowie als
-Artifact `ps5-hen-loader-installer`.
+GitHub Actions (`.github/workflows/autoloader.yml`) builds the installer in
+the PS5 payload SDK image on every push to `autoloader/**` (or relevant
+`artifacts/`) and publishes it as release asset **`ps5-hen-loader.elf`**
+(currently tag `hen-autoloader-v1.0.3`) and as artifact
+`ps5-hen-loader-installer`.
 
-Lokal mit Docker:
+Local build with Docker:
 
 ```sh
 docker build -t ps5-hen-autoloader-sdk \
@@ -89,33 +89,33 @@ docker run --rm -u "$(id -u):$(id -g)" -e BUILD_TYPE=stable \
   ps5-hen-autoloader-sdk make clean all
 ```
 
-## 14.10-Kette
+## 14.10 chain
 
-Die Exploit-Dateien werden aus `document/en/ps5/src` übernommen
-(`tools/build_page.py` prüft per Assertion):
+Exploit files are staged from `document/en/ps5/src`
+(`tools/build_page.py` verifies everything by assertion):
 
-- unverändert: `core.js`, `firmware/**`, `native/{rop,call,arena}.js`,
+- unchanged: `core.js`, `firmware/**`, `native/{rop,call,arena}.js`,
   `userland.js`, `poc/probe757_payload.elf`
-- nur Query-Strings entfernt (AppCache): `native/boot.js`,
+- only query strings stripped (AppCache): `native/boot.js`,
   `poc/payload.probe757.js`, `poc/payload.probe1410.js`
-- nur Heap-Sanity-Bounds erweitert: `webkit/arw.js` (`0x1002000000` bzw.
-  `0x1003000000` → `0x1080000000`) — im Homescreen-Browser liegt der
-  WebContent-Heap wenige MB höher als in User's Guide; die Exploit-Logik
-  bleibt unverändert.
+- only heap sanity bounds widened: `webkit/arw.js` (`0x1002000000` /
+  `0x1003000000` → `0x1080000000`) — the WebContent heap in the homescreen
+  browser app sits a few MB higher than in User's Guide; exploit logic is
+  unchanged.
 
-## Struktur & Credits
+## Layout & credits
 
 ```text
 autoloader/
-  src/, include/          Installer (schreibt Blobs/Configs, HTTP/AppCache/Install)
-  frontend/ps5hen/        Offline-Seite (index.html + main.js, HEN-Menü)
+  src/, include/          installer (writes blobs/configs, HTTP/AppCache/install)
+  frontend/ps5hen/        offline page (index.html + main.js, option menu)
   tools/                  build_page.py, gen_embedded_blobs.py, gen_file_registry.py
   payloads/autoload.elf   ps5-unified-autoloader + Payload Manager v0.6.6 (GPL-3.0)
-  remote_loader/          Installer-Helfer (GPL-3.0) + SDK-Dockerfile
+  remote_loader/          installer helpers (GPL-3.0) + SDK Dockerfile
 ```
 
-- Autoloader-Verpackung basiert auf
+- Autoloader packaging is based on
   [itsPLK/ps5-webkit-autoloader](https://github.com/itsPLK/ps5-webkit-autoloader)
-  und [eymenhuda/elnino-autoloader](https://github.com/eymenhuda/elnino-autoloader).
-- `ps5-unified-autoloader` mit Payload Manager v0.6.6 (GPL-3.0).
-- Lizenz: GPL-3.0 (`autoloader/LICENSE`, `autoloader/remote_loader/LICENSE`).
+  and [eymenhuda/elnino-autoloader](https://github.com/eymenhuda/elnino-autoloader).
+- `ps5-unified-autoloader` with Payload Manager v0.6.6 (GPL-3.0).
+- License: GPL-3.0 (`autoloader/LICENSE`, `autoloader/remote_loader/LICENSE`).
