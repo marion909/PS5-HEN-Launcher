@@ -117,6 +117,8 @@ def main():
     parser.add_argument("--title", default=None)
     parser.add_argument("--version", default=None)
     parser.add_argument("--build-time", default=None)
+    parser.add_argument("--override-dir", default="frontend/ps5hen",
+                        help="Page override directory (frontend/ps5hen or frontend/hosted)")
     args = parser.parse_args()
 
     output_dir = os.path.abspath(args.output_dir)
@@ -124,13 +126,17 @@ def main():
         shutil.rmtree(output_dir)
     os.makedirs(output_dir, exist_ok=True)
 
+    override_dir = args.override_dir
+    if not os.path.isabs(override_dir):
+        override_dir = os.path.join(AUTOLOADER_DIR, override_dir)
+
     version_info = get_version_info()
     version = args.version or version_info["full"]
     build_time = args.build_time or version_info["build_time"]
 
     # 1) Overrides (page shell + offline HEN chooser + logo).
     for rel in ("index.html", "src/main.js", "logo.png"):
-        src = os.path.join(OVERRIDE_DIR, rel)
+        src = os.path.join(override_dir, rel)
         if not os.path.isfile(src):
             raise SystemExit(f"Missing override: {src}")
         dst = os.path.join(output_dir, rel)

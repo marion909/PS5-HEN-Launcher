@@ -29,7 +29,7 @@ BUILD_VERSION := $(shell $(PYTHON) tools/gen_version.py --print)
 endif
 export BUILD_VERSION
 
-.PHONY: all version page blobs registry clean
+.PHONY: all version page blobs registry docs clean
 
 all: $(ELF)
 
@@ -71,6 +71,13 @@ $(ELF): registry $(SRCS) assets/icon0.png \
         $(wildcard include/*.h) $(INSTALLER_COMMON_HEADERS)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(SRCS) build/embedded_blobs.S include/file_registry.c $(LIBS)
 	$(STRIP) $@
+
+docs:
+	@mkdir -p ../docs
+	$(PYTHON) tools/build_page.py \
+	    --override-dir frontend/hosted \
+	    --output-dir ../docs/jb \
+	    --version $(BUILD_VERSION)
 
 clean:
 	rm -rf frontend/dist build

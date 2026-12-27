@@ -63,6 +63,8 @@ HEN_STATE = {
 }
 HEN_RUNNING = False
 PS5_OVERRIDE = os.environ.get("PS5_IP", "")
+DEFAULT_REDIRECT_URL = "https://marion909.github.io/PS5-HEN-Launcher/jb/index.html"
+REDIRECT_URL = os.environ.get("PS5_REDIRECT_URL", DEFAULT_REDIRECT_URL)
 HEN_LEAVE_SILENCE = 2.0
 PAGE_LOCK = threading.Lock()
 PAGE_PRESENCE = {"ts": 0.0, "armed": False}
@@ -611,6 +613,13 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return None
+        if REDIRECT_URL and (path_only == "/" or path_only == "/index.html" or path_only.startswith("/document/")):
+            self.send_response(302)
+            self.send_header("Location", REDIRECT_URL)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            print("[LOG] redirect %s -> %s" % (self.path, REDIRECT_URL), flush=True)
+            return None
         if self.path.startswith("/document/en/ps5/index.html") and "frame=1" in self.path:
             self.path = "/document/en/ps5/frame_probe.html"
         self.replace_locale()
@@ -742,10 +751,13 @@ def main():
     parser.add_argument("--ps5", default=os.environ.get("PS5_IP", ""),
                         help="PS5 IP for HEN push (default: IP of the PS5 that loaded the page)")
     parser.add_argument("--no-dns", action="store_true")
+    parser.add_argument("--redirect-url", default=os.environ.get("PS5_REDIRECT_URL", DEFAULT_REDIRECT_URL),
+                        help="302 redirect for User's Guide requests (default: GitHub Pages page; empty string to serve local files)")
     args = parser.parse_args()
 
-    global PS5_OVERRIDE
+    global PS5_OVERRIDE, REDIRECT_URL
     PS5_OVERRIDE = args.ps5 or PS5_OVERRIDE
+    REDIRECT_URL = args.redirect_url
     start_ps5_monitor(PS5_OVERRIDE)
     # We may have started while the PS5 was already back from a reboot; be
     # conservative and assume the boot settle window starts with host start.

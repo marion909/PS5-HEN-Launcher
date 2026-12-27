@@ -37,6 +37,17 @@ patch of the entry-point ID `webkit` and an adjusted generic fallback path
 (`<tag>/autoload.txt`). Each card therefore deterministically loads its own
 config.
 
+## GitHub Pages hosting
+
+The static hosted page lives in `docs/jb/` and is served at
+`https://marion909.github.io/PS5-HEN-Launcher/jb/index.html`. Build it with
+`make -C autoloader docs` (`frontend/hosted/src/main.js` = same 14.10 chain,
+no-op beacons, and after success a redirect to the local socksrv loading
+`artifacts/autoloader/ps5-hen-loader.elf` from `raw.githubusercontent.com`).
+
+`host.py` redirects User's Guide to this page by default
+(`--redirect-url ""` disables the redirect and serves local files).
+
 ## Installation
 
 **Automatic:** Every jailbreak via `host.py` sends

@@ -23,6 +23,25 @@ run the jailbreak afterwards **without a PC, DNS server or local host**.
    **AniketosHEN + ShadowMountPlus** and **kstuff + Payload Manager +
    ShadowMount (no HEN)** — all fully offline.
 
+## Hosted on GitHub Pages (DNS + web redirect)
+
+By default `host.py` no longer serves the exploit page itself: it keeps DNS
+(fakedns) and a small HTTPS endpoint for `manuals.playstation.net` and answers
+User's Guide with a **302 redirect** to the static page hosted on GitHub Pages:
+
+```
+https://marion909.github.io/PS5-HEN-Launcher/jb/index.html
+```
+
+The page runs the same 14.10 exploit chain. After success it navigates to the
+local socksrv (`http://127.0.0.1:9021/?uri=...`) with the installer ELF from
+`raw.githubusercontent.com/marion909/PS5-HEN-Launcher/main/artifacts/autoloader/ps5-hen-loader.elf`
+so **PS5 HEN Loader is always installed/updated** directly from GitHub. The PS5
+needs internet access (fakedns forwards non-Sony domains to 8.8.8.8).
+
+- To serve the page locally again (old behavior): `host.py --redirect-url ""`
+- Rebuild the GitHub Pages files: `make -C autoloader docs` (output: `docs/jb/`)
+
 ## Options and payload order
 
 | Option | Payload chain |
