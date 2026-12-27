@@ -12,8 +12,8 @@ startet.
    die Exploit-Seite. Der WebKit-Exploit (Galberik-Basis-Chain) verschafft
    Kernel-Speicherzugriff und root und startet **elfldr/socksrv** auf TCP 9021.
 2. **HEN-Kette laden:** Der Host schickt über TCP 9021:
-   **kstuff-ng-fastrace → 20 s warten → gewählter HEN → 5 s warten →
-   ShadowMountPlus 1.17beta13b**.
+   **kstuff-ng-fastrace → 20 s warten → Auswahl (nexHEN, AniketosHEN oder
+   Payload Manager) → 5 s warten → ShadowMountPlus 1.17beta13b**.
 3. **PS5 HEN Loader mitinstallieren:** Direkt nach der HEN-Kette schickt
    `host.py` automatisch `artifacts/autoloader/ps5-hen-loader.elf`. Der
    Installer schreibt alle Payloads/Configs nach `/data`, cached die
@@ -30,6 +30,7 @@ startet.
 |---|---|
 | **nexHEN v1.50** | kstuff-ng-fastrace → `!20000` → nexHEN-PS5.elf → `!5000` → shadowmountplus.elf |
 | **AniketosHEN** | kstuff-ng-fastrace → `!20000` → aniketos-daemon.elf → `!10000` → aniketos-util.elf → `!5000` → shadowmountplus.elf |
+| **Ohne HEN: kstuff + Payload Manager** | kstuff-ng-fastrace → `!20000` → pldmgr_v0.6.6.elf → `!5000` → shadowmountplus.elf (Payload-Manager-Web-UI auf Port 8084) |
 
 `!20000` = 20 Sekunden warten, `!5000` = 5 Sekunden warten.
 
@@ -51,9 +52,9 @@ startet.
    Host-IP stellen.
 3. PS5: **Einstellungen → User's Guide** öffnen (Zertifikat ggf. einmal
    akzeptieren) und **Jailbreak** drücken.
-4. Im HEN-Menü **nexHEN + ShadowMountPlus** oder **AniketosHEN +
-   ShadowMountPlus** wählen und sofort mit **Circle / PS → Home** zum
-   Home-Screen zurückgehen.
+4. Im HEN-Menü **nexHEN + ShadowMountPlus**, **kstuff + Payload Manager +
+   ShadowMount** (ohne HEN) oder **AniketosHEN + ShadowMountPlus** wählen und
+   sofort mit **Circle / PS → Home** zum Home-Screen zurückgehen.
 5. Auf dem Home-Screen bleiben, bis die Konsole fertig ist. `host.py` lädt
    die HEN-Kette und installiert danach automatisch den **PS5 HEN Loader**.
 6. **PS5 einmal neu starten**, dann **PS5 HEN Loader** vom Homescreen starten
@@ -81,6 +82,7 @@ artifacts/kstuff/           kstuff-ng-fastrace.elf
 artifacts/nexhen/           nexHEN v1.50
 artifacts/aniketoshen-1400/ AniketosHEN daemon_1400.elf + util_1400.elf
 artifacts/shadowmountplus/  ShadowMountPlus 1.17beta13b
+artifacts/payloadmanager/   Payload Manager v0.6.6 (Option ohne HEN, Web-UI Port 8084)
 artifacts/autoloader/       ps5-hen-loader.elf (wird nach jedem Jailbreak mitinstalliert)
 autoloader/                 Quelle/Build des PS5 HEN Loader (Offline-Autoloader)
 scripts/                    fakedns.py + Hilfsskripte
@@ -101,5 +103,6 @@ Der **PS5 HEN Loader** ist im Detail in
   und [eymenhuda/elnino-autoloader](https://github.com/eymenhuda/elnino-autoloader)
   (GPL-3.0); siehe `autoloader/LICENSE` und `autoloader/remote_loader/LICENSE`.
 - `ps5-unified-autoloader` mit Payload Manager (GPL-3.0) sowie die
-  HEN-Projekte kstuff-ng, nexHEN, AniketosHEN und ShadowMountPlus — siehe
+  HEN-Projekte kstuff-ng, nexHEN, AniketosHEN, ShadowMountPlus und
+  Payload Manager (itsPLK/ps5-payload-manager) — siehe
   jeweilige `README.md`/`SHA256SUMS` in `artifacts/`.

@@ -167,6 +167,12 @@ const HEN_META = {
     desc: 'Lädt kstuff-ng-fastrace → 20 s warten → nexHEN v1.50 → 5 s warten → ShadowMountPlus 1.17beta13b.',
     cta: 'nexHEN + ShadowMountPlus laden',
   },
+  payloadmanager: {
+    name: 'kstuff + Payload Manager + ShadowMount',
+    tag: 'Ohne HEN',
+    desc: 'Lädt kstuff-ng-fastrace → 20 s warten → Payload Manager v0.6.6 → 5 s warten → ShadowMountPlus 1.17beta13b. Kein HEN aktiv.',
+    cta: 'kstuff + Payload Manager laden',
+  },
 };
 
 function henUiReport(tag, data) {
@@ -355,7 +361,7 @@ function henUiBuild(info) {
 
   const cards = document.createElement('div');
   cards.className = 'hen-cards';
-  const ids = ['nexhen', 'aniketos'];
+  const ids = ['nexhen', 'payloadmanager', 'aniketos'];
   for (let i = 0; i < ids.length; i++) {
     const id = ids[i];
     const meta = HEN_META[id];
@@ -404,7 +410,7 @@ function henUiBuild(info) {
 
   const warn = document.createElement('div');
   warn.className = 'hen-warn';
-  warn.textContent = 'Nach dem Klick auf deinen HEN (AniketosHEN oder nexHEN) mit CIRCLE / PS → Home zur Home-Zentrale zurückgehen: Sobald du den Guide verlassen hast, startet die Payload-Kette automatisch (kstuff → 20 s → HEN → 5 s → ShadowMountPlus).';
+  warn.textContent = 'Nach dem Klick auf deine Auswahl (nexHEN, Payload Manager oder AniketosHEN) mit CIRCLE / PS → Home zur Home-Zentrale zurückgehen: Sobald du den Guide verlassen hast, startet die Payload-Kette automatisch (kstuff → 20 s → Auswahl → 5 s → ShadowMountPlus).';
   root.appendChild(warn);
 
   const hint = document.createElement('div');
@@ -725,23 +731,25 @@ function henUiPullNexhen(prov) {
 }
 
 const HEN_OFFLINE_AUTOLOAD = true;
+const HEN_OFFLINE_AUTOLOADS = {
+  nexhen: { file: 'autoload_nexhen.elf', label: 'nexHEN' },
+  aniketos: { file: 'autoload_aniketos.elf', label: 'AniketosHEN' },
+  payloadmanager: { file: 'autoload_pldmgr.elf', label: 'Payload Manager' },
+};
 
 function henUiOfflineLoad(provider) {
   const meta = HEN_META[provider] || { name: provider };
-  const isAniketos = provider === 'aniketos';
-  const autoloadFile = isAniketos ? 'autoload_aniketos.elf' : 'autoload_nexhen.elf';
-  const which = isAniketos ? 'AniketosHEN' : 'nexHEN';
-  henUiStatus(meta.name + ': starte Autoloader (kstuff → 20 s → ' + which +
+  const cfg = HEN_OFFLINE_AUTOLOADS[provider] || HEN_OFFLINE_AUTOLOADS.nexhen;
+  henUiStatus(meta.name + ': starte Autoloader (kstuff → 20 s → ' + cfg.label +
     ' → 5 s → ShadowMountPlus). PS5 bitte auf dem Home-Screen lassen ...', 'busy');
-  // Top-level navigation to socksrv. The installer wrote two preconfigured
+  // Top-level navigation to socksrv. The installer wrote preconfigured
   // unified-autoloader ELFs:
   //   autoload_nexhen.elf   -> /data/ps5_autoloader_webkit/autoload.txt
   //   autoload_aniketos.elf -> /data/ps5_autoloader_anikk/autoload.txt
-  // No post-exploit filesystem write is needed; the autoloader returns the
-  // browser to the Home screen and streams the selected payload chain.
+  //   autoload_pldmgr.elf   -> /data/ps5_autoloader_pldmg/autoload.txt
   try {
     const dest = 'http://127.0.0.1:9021/?uri=' +
-      encodeURIComponent('file:/data/hen_autoloader/' + autoloadFile);
+      encodeURIComponent('file:/data/hen_autoloader/' + cfg.file);
     setTimeout(function () { try { window.location.href = dest; } catch (ignore_nav) {} }, 500);
   } catch (error) {
     henUiFail('Autoloader-Start fehlgeschlagen: ' + String((error && error.message) || error));
@@ -766,9 +774,7 @@ function henUiLoad(provider) {
   }
 }
 
-// Post-failure diagnostics only (runs AFTER the exploit has ended, so it
-// cannot affect heap grooming). Appends the verdict and EARLY winner-scan
-// data to the console and reveals the console for reading.
+// Post-failure diagnostics only (runs AFTER the exploit ended).
 function henUiDumpDiag(verdict) {
   try {
     const lines = [];

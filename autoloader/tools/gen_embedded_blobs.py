@@ -5,13 +5,11 @@ The installer ELF embeds:
   - two preconfigured unified-autoloader ELFs, so the page can select the HEN
     without any post-exploit filesystem writes:
       * autoload_nexhen.elf    -> searches /data/ps5_autoloader_webkit/autoload.txt
-      * autoload_aniketos.elf  -> same binary with the entry-point id patched
-                                  from "webkit" to "anikk" and the generic
-                                  fallback patched to "anikk/autoload.txt";
-                                  searches /data/ps5_autoloader_anikk/autoload.txt
-                                  and falls back to /data/anikk/autoload.txt
-  - the HEN payload chain (kstuff-ng-fastrace, nexHEN, ShadowMountPlus,
-    AniketosHEN daemon + util)
+      * autoload_aniketos.elf  -> entry-point id patched "webkit" -> "anikk"
+      * autoload_pldmgr.elf    -> entry-point id patched "webkit" -> "pldmg"
+                                  (kstuff + Payload Manager + ShadowMount)
+  - the payload chain (kstuff-ng-fastrace, nexHEN, ShadowMountPlus,
+    AniketosHEN daemon + util, Payload Manager v0.6.6)
   - all autoload.txt configs, pre-written by the installer.
 
 Payload binaries are raw-DEFLATE compressed (level 9) and stored through
@@ -54,22 +52,38 @@ ANIKETOS_CONFIG = """\
 /data/hen_autoloader/shadowmountplus.elf
 """
 
+PLDMGR_CONFIG = """\
+# PS5 HEN Autoloader - kstuff + Payload Manager + ShadowMountPlus (kein HEN)
+# kstuff-ng-fastrace -> 20 s -> Payload Manager v0.6.6 -> 5 s -> ShadowMountPlus 1.17beta13b
+/data/hen_autoloader/kstuff-ng-fastrace.elf
+!20000
+/data/hen_autoloader/pldmgr_v0.6.6.elf
+!5000
+/data/hen_autoloader/shadowmountplus.elf
+"""
+
 AUTOLOAD_SRC = "autoloader/payloads/autoload.elf"
 
 
-def make_aniketos_autoload(raw):
-    """Patch the bundled unified-autoloader copy for the AniketosHEN config.
+def make_patched_autoload(raw, tag):
+    """Patch a copy of the bundled unified-autoloader for a 5-char config tag.
 
     Both patches are same-length byte replacements in the already-built ELF:
       1) handle_browser_app sets g_entry_point_id = "webkit" (movabs "webkit\\0\\0")
-         -> "anikk\\0\\0\\0" so it searches ps5_autoloader_anikk/autoload.txt.
-      2) generic fallback string "ps5_autoloader/autoload.txt" -> "anikk/autoload.txt"
-         (null-padded) so it also finds /data/anikk/autoload.txt without a
+         -> "<tag>\\0\\0\\0" so it searches ps5_autoloader_<tag>/autoload.txt.
+      2) generic fallback string "ps5_autoloader/autoload.txt" -> "<tag>/autoload.txt"
+         (null-padded) so it also finds /data/<tag>/autoload.txt without a
          running browser.
     """
+    if len(tag) != 5 or not tag.isalnum():
+        raise SystemExit(f"invalid autoloader tag: {tag!r}")
+    tag_b = tag.encode("ascii")
+    generic_old = b"ps5_autoloader/autoload.txt\x00"
+    generic_new_name = tag_b + b"/autoload.txt\x00"
+    generic_new = generic_new_name + b"\x00" * (len(generic_old) - len(generic_new_name))
     patches = (
-        (b"webkit\x00\x00", b"anikk\x00\x00\x00"),
-        (b"ps5_autoloader/autoload.txt\x00", b"anikk/autoload.txt\x00" + b"\x00" * 9),
+        (b"webkit\x00\x00", tag_b + b"\x00" * 3),
+        (generic_old, generic_new),
     )
     out = raw
     for old, new in patches:
@@ -101,8 +115,13 @@ def load_sources():
     ))
     entries.append((
         "/data/hen_autoloader/autoload_aniketos.elf",
-        make_aniketos_autoload(autoload_raw),
+        make_patched_autoload(autoload_raw, "anikk"),
         AUTOLOAD_SRC + " (webkit->anikk patch)",
+    ))
+    entries.append((
+        "/data/hen_autoloader/autoload_pldmgr.elf",
+        make_patched_autoload(autoload_raw, "pldmg"),
+        AUTOLOAD_SRC + " (webkit->pldmg patch)",
     ))
 
     payloads = (
@@ -111,6 +130,7 @@ def load_sources():
         ("/data/hen_autoloader/shadowmountplus.elf", "artifacts/shadowmountplus/shadowmountplus.elf"),
         ("/data/hen_autoloader/aniketos-daemon.elf", "artifacts/aniketoshen-1400/daemon_1400.elf"),
         ("/data/hen_autoloader/aniketos-util.elf", "artifacts/aniketoshen-1400/util_1400.elf"),
+        ("/data/hen_autoloader/pldmgr_v0.6.6.elf", "artifacts/payloadmanager/pldmgr_v0.6.6.elf"),
     )
     for dest, rel in payloads:
         src = os.path.join(REPO_ROOT, rel)
@@ -127,6 +147,8 @@ def load_sources():
         ("/data/ps5_autoloader/autoload.txt", NEXHEN_CONFIG, "generic nexHEN config"),
         ("/data/ps5_autoloader_anikk/autoload.txt", ANIKETOS_CONFIG, "default AniketosHEN config"),
         ("/data/anikk/autoload.txt", ANIKETOS_CONFIG, "generic AniketosHEN config"),
+        ("/data/ps5_autoloader_pldmg/autoload.txt", PLDMGR_CONFIG, "default Payload Manager config"),
+        ("/data/pldmg/autoload.txt", PLDMGR_CONFIG, "generic Payload Manager config"),
     )
     for dest, text, label in configs:
         entries.append((dest, text.encode("utf-8"), label))

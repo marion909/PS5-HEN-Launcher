@@ -27,9 +27,11 @@ NEXHEN_ELF = os.path.join(ROOT, "artifacts", "nexhen", "nexHEN-PS5.elf")
 KSTUFF_ELF = os.path.join(ROOT, "artifacts", "kstuff", "kstuff-ng-fastrace.elf")
 SHADOWMOUNT_ELF = os.path.join(ROOT, "artifacts", "shadowmountplus", "shadowmountplus.elf")
 AUTOLOADER_ELF = os.path.join(ROOT, "artifacts", "autoloader", "ps5-hen-loader.elf")
+PLDMGR_ELF = os.path.join(ROOT, "artifacts", "payloadmanager", "pldmgr_v0.6.6.elf")
 KSTUFF_SETTLE_S = float(os.environ.get("PS5_KSTUFF_SETTLE", "20"))
 NEXHEN_GAP_S = float(os.environ.get("PS5_NEXHEN_GAP", "5"))
 SHADOWMOUNT_GAP_S = float(os.environ.get("PS5_SHADOWMOUNT_GAP", "5"))
+PAYLOADMANAGER_GAP_S = float(os.environ.get("PS5_PAYLOADMANAGER_GAP", "5"))
 HEN_STREAMS = []
 HEN_PROVIDERS = {
     "aniketos": {
@@ -42,6 +44,12 @@ HEN_PROVIDERS = {
         "label": "nexHEN",
         "kstuff": KSTUFF_ELF,
         "elf": NEXHEN_ELF,
+        "shadowmount": SHADOWMOUNT_ELF,
+    },
+    "payloadmanager": {
+        "label": "kstuff + Payload Manager",
+        "kstuff": KSTUFF_ELF,
+        "elf": PLDMGR_ELF,
         "shadowmount": SHADOWMOUNT_ELF,
     },
 }
@@ -444,6 +452,70 @@ def hen_push_nexhen(ip):
         hen_install_autoloader(ip, "nexhen")
         hen_set("live", "nexHEN + ShadowMountPlus sind geladen — PS5 HEN Loader ist installiert. Viel Spaß!", "nexhen")
 
+def hen_push_payloadmanager(ip):
+    """kstuff-ng-fastrace -> 20 s -> Payload Manager v0.6.6 -> 5 s -> ShadowMountPlus.
+
+    No HEN is loaded: Payload Manager v0.6.6 runs instead and serves its web UI
+    on port 8084; ShadowMountPlus still mounts image apps via kstuff.
+    """
+    elf = HEN_PROVIDERS["payloadmanager"]["elf"]
+    if not os.path.isfile(elf):
+        hen_set("failed", "pldmgr_v0.6.6.elf fehlt im artifacts-Ordner.", "payloadmanager")
+        return
+    if any(port_open(ip, p, 0.25) for p in (3232, 8080, 2323)):
+        hen_set("failed", "nexHEN läuft noch auf der PS5. Bitte PS5 neu starten, bevor du kstuff + Payload Manager lädst.", "payloadmanager")
+        return
+    if port_open(ip, 9048, 0.4) or port_open(ip, 5055, 0.4):
+        hen_set("failed", "AniketosHEN läuft noch auf der PS5. Bitte PS5 neu starten, bevor du kstuff + Payload Manager lädst.", "payloadmanager")
+        return
+    if not os.path.isfile(KSTUFF_ELF) or not os.path.isfile(SHADOWMOUNT_ELF):
+        hen_set("failed", "kstuff- oder ShadowMountPlus-ELF fehlt im artifacts-Ordner.", "payloadmanager")
+        return
+    hen_set("waiting", "Warte auf socksrv auf Port 9021 ...", "payloadmanager")
+    deadline = time.time() + 30
+    while time.time() < deadline and not port_open(ip, 9021, 0.5):
+        time.sleep(0.3)
+    if not port_open(ip, 9021, 1.0):
+        hen_set("failed", "TCP 9021 ist nicht offen — bitte Exploit erneut versuchen.", "payloadmanager")
+        return
+
+    # 1) kstuff-ng-fastrace first, keep the stream open and wait 20 s.
+    hen_set("sending", "Sende kstuff-ng-fastrace als ersten Payload ...", "payloadmanager")
+    kstream = HenStreamer(ip, KSTUFF_ELF, "kstuff", {})
+    try:
+        kstream.start()
+    except OSError as exc:
+        hen_set("failed", "kstuff-Push fehlgeschlagen: %s" % exc, "payloadmanager")
+        return
+    HEN_STREAMS.append(kstream)
+    print("[HEN] kstuff sent; waiting %.1fs before Payload Manager" % KSTUFF_SETTLE_S, flush=True)
+    hen_set("booting", "kstuff-ng-fastrace geladen — warte %.0fs, dann Payload Manager ..." % KSTUFF_SETTLE_S, "payloadmanager")
+    deadline = time.time() + KSTUFF_SETTLE_S
+    while time.time() < deadline and not kstream.closed.is_set():
+        time.sleep(0.2)
+    if kstream.closed.is_set():
+        hen_set("failed", "kstuff wurde vorzeitig beendet (ELF-Loader-Verbindung geschlossen). Payload Manager nicht gesendet — PS5 neu starten und erneut versuchen.", "payloadmanager")
+        return
+
+    # 2) Payload Manager v0.6.6
+    hen_set("sending", "Sende Payload Manager v0.6.6 ...", "payloadmanager")
+    pstream = HenStreamer(ip, elf, "payloadmanager", {"Payload Manager": threading.Event()})
+    try:
+        pstream.start()
+    except OSError as exc:
+        hen_set("failed", "Payload-Manager-Push fehlgeschlagen: %s" % exc, "payloadmanager")
+        return
+    HEN_STREAMS.append(pstream)
+    print("[HEN] Payload Manager sent; waiting %.1fs before ShadowMountPlus" % PAYLOADMANAGER_GAP_S, flush=True)
+    hen_set("booting", "Payload Manager geladen — warte %.0fs, dann ShadowMountPlus ..." % PAYLOADMANAGER_GAP_S, "payloadmanager")
+    time.sleep(PAYLOADMANAGER_GAP_S)
+
+    # 3) ShadowMountPlus + automatic PS5 HEN Loader install
+    if hen_send_shadowmount(ip, "payloadmanager"):
+        hen_install_autoloader(ip, "payloadmanager")
+        hen_set("live", "kstuff + Payload Manager + ShadowMountPlus sind geladen — PS5 HEN Loader ist installiert. Viel Spaß!", "payloadmanager")
+
+
 def hen_page_here():
     with PAGE_LOCK:
         PAGE_PRESENCE["ts"] = time.time()
@@ -501,6 +573,8 @@ def start_hen_load(provider, ip, force=False, wait_leave=False):
                 hen_push_aniketos(target)
             elif provider == "nexhen":
                 hen_push_nexhen(target)
+            elif provider == "payloadmanager":
+                hen_push_payloadmanager(target)
         except Exception as exc:
             hen_set("failed", "HEN-Load Fehler: %s" % exc, provider)
         finally:

@@ -164,6 +164,12 @@ const HEN_META = {
     desc: 'Lädt kstuff-ng-fastrace → 20 s warten → nexHEN v1.50 → 5 s warten → ShadowMountPlus 1.17beta13b.',
     cta: 'nexHEN + ShadowMountPlus laden',
   },
+  payloadmanager: {
+    name: 'kstuff + Payload Manager + ShadowMount',
+    tag: 'Ohne HEN',
+    desc: 'Lädt kstuff-ng-fastrace → 20 s warten → Payload Manager v0.6.6 → 5 s warten → ShadowMountPlus 1.17beta13b. Kein HEN aktiv.',
+    cta: 'kstuff + Payload Manager laden',
+  },
 };
 
 function henUiReport(tag, data) {
@@ -350,7 +356,7 @@ function henUiBuild(info) {
 
   const cards = document.createElement('div');
   cards.className = 'hen-cards';
-  const ids = ['nexhen', 'aniketos'];
+  const ids = ['nexhen', 'payloadmanager', 'aniketos'];
   for (let i = 0; i < ids.length; i++) {
     const id = ids[i];
     const meta = HEN_META[id];
@@ -399,7 +405,7 @@ function henUiBuild(info) {
 
   const warn = document.createElement('div');
   warn.className = 'hen-warn';
-  warn.textContent = 'Nach dem Klick auf deinen HEN (AniketosHEN oder nexHEN) mit CIRCLE / PS → Home zur Home-Zentrale zurückgehen: Sobald du den Guide verlassen hast, startet die Payload-Kette automatisch (kstuff → 20 s → HEN → 5 s → ShadowMountPlus).';
+  warn.textContent = 'Nach dem Klick auf deine Auswahl (nexHEN, Payload Manager oder AniketosHEN) mit CIRCLE / PS → Home zur Home-Zentrale zurückgehen: Sobald du den Guide verlassen hast, startet die Payload-Kette automatisch (kstuff → 20 s → Auswahl → 5 s → ShadowMountPlus).';
   root.appendChild(warn);
 
   const hint = document.createElement('div');
