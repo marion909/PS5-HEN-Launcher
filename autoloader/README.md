@@ -45,8 +45,11 @@ The static hosted page lives in `docs/jb/` and is served at
 no-op beacons, and after success a redirect to the local socksrv loading
 `artifacts/autoloader/ps5-hen-loader.elf` from `raw.githubusercontent.com`).
 
-`host.py` redirects User's Guide to this page by default
-(`--redirect-url ""` disables the redirect and serves local files).
+Standard route: set the PS5 Primary DNS to **`45.56.67.85`** (Secondary empty),
+open **User's Guide**, enter the URL above in the page's URL field and press
+**Go** (no L2/R2 shortcut needed). `host.py` can still provide a local
+DNS/HTTPS redirect to the same GitHub Pages URL (`--redirect-url ""` serves
+local files instead).
 
 ## Installation
 
