@@ -17,9 +17,9 @@ completely **offline**: no PC, no DNS server, no local host.
 
 | Option | Order |
 |---|---|
-| **nexHEN v1.50** | kstuff → `!20000` → nexHEN-PS5.elf → `!5000` → shadowmountplus.elf |
+| **nexHEN v2.00** | kstuff → `!20000` → nexHEN-PS5.elf → `!5000` → shadowmountplus.elf |
 | **AniketosHEN** | kstuff → `!20000` → aniketos-daemon.elf → `!10000` → aniketos-util.elf → `!5000` → shadowmountplus.elf |
-| **No HEN** | kstuff → `!20000` → pldmgr_v0.6.6.elf → `!5000` → shadowmountplus.elf |
+| **No HEN** | kstuff → `!20000` → pldmgr_v0.6.7.elf → `!5000` → shadowmountplus.elf |
 
 ## Selection without filesystem writes
 
@@ -76,7 +76,7 @@ python3 push_payload.py 192.168.0.31 ps5-hen-loader.elf 30
 /data/hen_autoloader/shadowmountplus.elf
 /data/hen_autoloader/aniketos-daemon.elf
 /data/hen_autoloader/aniketos-util.elf
-/data/hen_autoloader/pldmgr_v0.6.6.elf
+/data/hen_autoloader/pldmgr_v0.6.7.elf
 /data/ps5_autoloader_webkit/autoload.txt
 /data/ps5_autoloader/autoload.txt
 /data/ps5_autoloader_anikk/autoload.txt
@@ -90,7 +90,7 @@ python3 push_payload.py 192.168.0.31 ps5-hen-loader.elf 30
 GitHub Actions (`.github/workflows/autoloader.yml`) builds the installer in
 the PS5 payload SDK image on every push to `autoloader/**` (or relevant
 `artifacts/`) and publishes it as release asset **`ps5-hen-loader.elf`**
-(currently tag `hen-autoloader-v1.0.3`) and as artifact
+(currently tag `hen-autoloader-v1.0.4`) and as artifact
 `ps5-hen-loader-installer`.
 
 Local build with Docker:
@@ -124,12 +124,12 @@ autoloader/
   src/, include/          installer (writes blobs/configs, HTTP/AppCache/install)
   frontend/ps5hen/        offline page (index.html + main.js, option menu)
   tools/                  build_page.py, gen_embedded_blobs.py, gen_file_registry.py
-  payloads/autoload.elf   ps5-unified-autoloader + Payload Manager v0.6.6 (GPL-3.0)
+  payloads/autoload.elf   ps5-unified-autoloader v0.1.9 + Payload Manager v0.6.7 (GPL-3.0)
   remote_loader/          installer helpers (GPL-3.0) + SDK Dockerfile
 ```
 
 - Autoloader packaging is based on
   [itsPLK/ps5-webkit-autoloader](https://github.com/itsPLK/ps5-webkit-autoloader)
   and [eymenhuda/elnino-autoloader](https://github.com/eymenhuda/elnino-autoloader).
-- `ps5-unified-autoloader` with Payload Manager v0.6.6 (GPL-3.0).
+- `ps5-unified-autoloader` v0.1.9 with Payload Manager v0.6.7 (GPL-3.0).
 - License: GPL-3.0 (`autoloader/LICENSE`, `autoloader/remote_loader/LICENSE`).

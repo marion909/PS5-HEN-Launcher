@@ -51,7 +51,7 @@ blobs: tools/gen_embedded_blobs.py payloads/autoload.elf \
       ../artifacts/shadowmountplus/shadowmountplus.elf \
       ../artifacts/aniketoshen-1400/daemon_1400.elf \
       ../artifacts/aniketoshen-1400/util_1400.elf \
-      ../artifacts/payloadmanager/pldmgr_v0.6.6.elf
+      ../artifacts/payloadmanager/pldmgr_v0.6.7.elf
 	$(PYTHON) tools/gen_embedded_blobs.py
 
 $(EMBEDDED_C): blobs

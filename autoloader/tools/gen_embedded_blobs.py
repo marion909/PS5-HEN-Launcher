@@ -9,7 +9,7 @@ The installer ELF embeds:
       * autoload_pldmgr.elf    -> entry-point id patched "webkit" -> "pldmg"
                                   (kstuff + Payload Manager + ShadowMount)
   - the payload chain (kstuff-ng-fastrace, nexHEN, ShadowMountPlus,
-    AniketosHEN daemon + util, Payload Manager v0.6.6)
+    AniketosHEN daemon + util, Payload Manager v0.6.7)
   - all autoload.txt configs, pre-written by the installer.
 
 Payload binaries are raw-DEFLATE compressed (level 9) and stored through
@@ -32,7 +32,7 @@ REPO_ROOT = os.path.dirname(AUTOLOADER_DIR)
 
 NEXHEN_CONFIG = """\
 # PS5 HEN Autoloader - nexHEN + ShadowMountPlus
-# kstuff-ng-fastrace -> 20 s -> nexHEN v1.50 -> 5 s -> ShadowMountPlus 1.17beta13b
+# kstuff-ng-fastrace -> 20 s -> nexHEN v2.00 -> 5 s -> ShadowMountPlus 1.17beta13b
 /data/hen_autoloader/kstuff-ng-fastrace.elf
 !20000
 /data/hen_autoloader/nexHEN-PS5.elf
@@ -54,10 +54,10 @@ ANIKETOS_CONFIG = """\
 
 PLDMGR_CONFIG = """\
 # PS5 HEN Autoloader - kstuff + Payload Manager + ShadowMountPlus (kein HEN)
-# kstuff-ng-fastrace -> 20 s -> Payload Manager v0.6.6 -> 5 s -> ShadowMountPlus 1.17beta13b
+# kstuff-ng-fastrace -> 20 s -> Payload Manager v0.6.7 -> 5 s -> ShadowMountPlus 1.17beta13b
 /data/hen_autoloader/kstuff-ng-fastrace.elf
 !20000
-/data/hen_autoloader/pldmgr_v0.6.6.elf
+/data/hen_autoloader/pldmgr_v0.6.7.elf
 !5000
 /data/hen_autoloader/shadowmountplus.elf
 """
@@ -130,7 +130,7 @@ def load_sources():
         ("/data/hen_autoloader/shadowmountplus.elf", "artifacts/shadowmountplus/shadowmountplus.elf"),
         ("/data/hen_autoloader/aniketos-daemon.elf", "artifacts/aniketoshen-1400/daemon_1400.elf"),
         ("/data/hen_autoloader/aniketos-util.elf", "artifacts/aniketoshen-1400/util_1400.elf"),
-        ("/data/hen_autoloader/pldmgr_v0.6.6.elf", "artifacts/payloadmanager/pldmgr_v0.6.6.elf"),
+        ("/data/hen_autoloader/pldmgr_v0.6.7.elf", "artifacts/payloadmanager/pldmgr_v0.6.7.elf"),
     )
     for dest, rel in payloads:
         src = os.path.join(REPO_ROOT, rel)

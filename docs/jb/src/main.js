@@ -166,13 +166,13 @@ const HEN_META = {
   nexhen: {
     name: 'nexHEN + ShadowMountPlus',
     tag: 'Empfohlen',
-    desc: 'Lädt kstuff-ng-fastrace → 20 s warten → nexHEN v1.50 → 5 s warten → ShadowMountPlus 1.17beta13b.',
+    desc: 'Lädt kstuff-ng-fastrace → 20 s warten → nexHEN v2.00 → 5 s warten → ShadowMountPlus 1.17beta13b.',
     cta: 'nexHEN + ShadowMountPlus laden',
   },
   payloadmanager: {
     name: 'kstuff + Payload Manager + ShadowMount',
     tag: 'Ohne HEN',
-    desc: 'Lädt kstuff-ng-fastrace → 20 s warten → Payload Manager v0.6.6 → 5 s warten → ShadowMountPlus 1.17beta13b. Kein HEN aktiv.',
+    desc: 'Lädt kstuff-ng-fastrace → 20 s warten → Payload Manager v0.6.7 → 5 s warten → ShadowMountPlus 1.17beta13b. Kein HEN aktiv.',
     cta: 'kstuff + Payload Manager laden',
   },
 };

@@ -24,7 +24,7 @@ run the jailbreak afterwards completely offline.
    server or internet is needed from here on.
 4. **Payload chain:** Always **kstuff-ng-fastrace → wait 20 s → selected
    payload → wait 5 s → ShadowMountPlus 1.17beta13b**. The three selectable
-   options are **nexHEN v1.50**, **AniketosHEN** and **kstuff + Payload Manager**
+   options are **nexHEN v2.00**, **AniketosHEN** and **kstuff + Payload Manager**
    (no HEN).
 
 ## Quick start (PS5 only)
@@ -52,9 +52,9 @@ run the jailbreak afterwards completely offline.
 
 | Option | Payload chain |
 |---|---|
-| **nexHEN v1.50** | kstuff-ng-fastrace → `!20000` → nexHEN-PS5.elf → `!5000` → shadowmountplus.elf |
+| **nexHEN v2.00** | kstuff-ng-fastrace → `!20000` → nexHEN-PS5.elf → `!5000` → shadowmountplus.elf |
 | **AniketosHEN** | kstuff-ng-fastrace → `!20000` → aniketos-daemon.elf → `!10000` → aniketos-util.elf → `!5000` → shadowmountplus.elf |
-| **No HEN: kstuff + Payload Manager** | kstuff-ng-fastrace → `!20000` → pldmgr_v0.6.6.elf → `!5000` → shadowmountplus.elf (Payload Manager web UI on port 8084) |
+| **No HEN: kstuff + Payload Manager** | kstuff-ng-fastrace → `!20000` → pldmgr_v0.6.7.elf → `!5000` → shadowmountplus.elf (Payload Manager web UI on port 8084) |
 
 `!20000` = wait 20 seconds, `!5000` = wait 5 seconds.
 
@@ -93,11 +93,11 @@ access to `raw.githubusercontent.com`.
 host.py                     optional local HTTPS/DNS host + redirect (fallback)
 docs/jb/                    GitHub Pages hosted jailbreak page (14.10 chain)
 document/en/ps5/            User's Guide page + 14.00/14.10 exploit chain
-artifacts/kstuff/           kstuff-ng-fastrace.elf
-artifacts/nexhen/           nexHEN v1.50
+artifacts/kstuff/           kstuff-ng-fastrace v1.06 (14.xx)
+artifacts/nexhen/           nexHEN v2.00
 artifacts/aniketoshen-1400/ AniketosHEN daemon_1400.elf + util_1400.elf
 artifacts/shadowmountplus/  ShadowMountPlus 1.17beta13b
-artifacts/payloadmanager/   Payload Manager v0.6.6 (no-HEN option, web UI port 8084)
+artifacts/payloadmanager/   Payload Manager v0.6.7 (no-HEN option, web UI port 8084)
 artifacts/autoloader/       ps5-hen-loader.elf (auto-installed after every jailbreak)
 autoloader/                 source/build of the PS5 HEN Loader (offline autoloader)
 scripts/                    fakedns.py + helper scripts

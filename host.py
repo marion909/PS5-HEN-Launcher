@@ -27,7 +27,7 @@ NEXHEN_ELF = os.path.join(ROOT, "artifacts", "nexhen", "nexHEN-PS5.elf")
 KSTUFF_ELF = os.path.join(ROOT, "artifacts", "kstuff", "kstuff-ng-fastrace.elf")
 SHADOWMOUNT_ELF = os.path.join(ROOT, "artifacts", "shadowmountplus", "shadowmountplus.elf")
 AUTOLOADER_ELF = os.path.join(ROOT, "artifacts", "autoloader", "ps5-hen-loader.elf")
-PLDMGR_ELF = os.path.join(ROOT, "artifacts", "payloadmanager", "pldmgr_v0.6.6.elf")
+PLDMGR_ELF = os.path.join(ROOT, "artifacts", "payloadmanager", "pldmgr_v0.6.7.elf")
 KSTUFF_SETTLE_S = float(os.environ.get("PS5_KSTUFF_SETTLE", "20"))
 NEXHEN_GAP_S = float(os.environ.get("PS5_NEXHEN_GAP", "5"))
 SHADOWMOUNT_GAP_S = float(os.environ.get("PS5_SHADOWMOUNT_GAP", "5"))
@@ -436,8 +436,8 @@ def hen_push_nexhen(ip):
         hen_set("failed", "kstuff wurde vorzeitig beendet (ELF-Loader-Verbindung geschlossen). nexHEN nicht gesendet — PS5 neu starten und erneut versuchen.", "nexhen")
         return
 
-    # 2) nexHEN v1.50
-    hen_set("sending", "Sende nexHEN v1.50 ...", "nexhen")
+    # 2) nexHEN v2.00
+    hen_set("sending", "Sende nexHEN v2.00 ...", "nexhen")
     nstream = HenStreamer(ip, elf, "nexhen", {"nexHEN": threading.Event(), "unpacked bytes": threading.Event(), "handed to the loader": threading.Event()})
     try:
         nstream.start()
@@ -455,14 +455,14 @@ def hen_push_nexhen(ip):
         hen_set("live", "nexHEN + ShadowMountPlus sind geladen — PS5 HEN Loader ist installiert. Viel Spaß!", "nexhen")
 
 def hen_push_payloadmanager(ip):
-    """kstuff-ng-fastrace -> 20 s -> Payload Manager v0.6.6 -> 5 s -> ShadowMountPlus.
+    """kstuff-ng-fastrace -> 20 s -> Payload Manager v0.6.7 -> 5 s -> ShadowMountPlus.
 
-    No HEN is loaded: Payload Manager v0.6.6 runs instead and serves its web UI
+    No HEN is loaded: Payload Manager v0.6.7 runs instead and serves its web UI
     on port 8084; ShadowMountPlus still mounts image apps via kstuff.
     """
     elf = HEN_PROVIDERS["payloadmanager"]["elf"]
     if not os.path.isfile(elf):
-        hen_set("failed", "pldmgr_v0.6.6.elf fehlt im artifacts-Ordner.", "payloadmanager")
+        hen_set("failed", "pldmgr_v0.6.7.elf fehlt im artifacts-Ordner.", "payloadmanager")
         return
     if any(port_open(ip, p, 0.25) for p in (3232, 8080, 2323)):
         hen_set("failed", "nexHEN läuft noch auf der PS5. Bitte PS5 neu starten, bevor du kstuff + Payload Manager lädst.", "payloadmanager")
@@ -499,8 +499,8 @@ def hen_push_payloadmanager(ip):
         hen_set("failed", "kstuff wurde vorzeitig beendet (ELF-Loader-Verbindung geschlossen). Payload Manager nicht gesendet — PS5 neu starten und erneut versuchen.", "payloadmanager")
         return
 
-    # 2) Payload Manager v0.6.6
-    hen_set("sending", "Sende Payload Manager v0.6.6 ...", "payloadmanager")
+    # 2) Payload Manager v0.6.7
+    hen_set("sending", "Sende Payload Manager v0.6.7 ...", "payloadmanager")
     pstream = HenStreamer(ip, elf, "payloadmanager", {"Payload Manager": threading.Event()})
     try:
         pstream.start()
